@@ -1,0 +1,49 @@
+{
+  "versione": "1.0",
+  "impostazioniDefault": {
+    "carteIniziali": 7,
+    "penalitaUno": 2
+  },
+  "carte": [
+    {
+      "id": "micio-rosso",
+      "nome": "Micio è passato sul tavolo ed ha mescolato le carte",
+      "colore": "rosso",
+      "valore": "MICIO",
+      "effetto": "sostituisci-mano",
+      "testoEffetto": "Scambia le tue carte con X a caso",
+      "quantita": 2,
+      "immagine": null
+    },
+    {
+      "id": "pulce-fermo",
+      "nome": "Per un giocatore a tua scelta: Devi dare da mangiare a Pulce, fermo un turno",
+      "colore": "blu",
+      "valore": "PULCE",
+      "effetto": "++skip",
+      "testoEffetto": "A scelta: fermo un turno senza pescare",
+      "quantita": 2,
+      "immagine": null
+    },
+    {
+      "id": "torrone-bagno",
+      "nome": "Per un giocatore a tua scelta: Hai mangiato il torrone di nascosto, pesca 10 carte e, siccome ti sei sentito male, salta il turno per andare al bagno",
+      "colore": "giallo",
+      "valore": "+10",
+      "effetto": "++10;++skip",
+      "testoEffetto": "A scelta: +10 carte e salta un turno",
+      "quantita": 2,
+      "immagine": null
+    },
+    {
+      "id": "mutuo-3",
+      "nome": "Paghi il mutuo di 3 carte",
+      "colore": "verde",
+      "valore": "-3",
+      "effetto": "scarta-casuale-3",
+      "testoEffetto": "Butti 3 carte a caso",
+      "quantita": 2,
+      "immagine": null
+    }
+  ]
+}
