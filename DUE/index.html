@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Drow Cards - Party Game</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --rosso: #ef4444;
+      --blu: #3b82f6;
+      --verde: #22c55e;
+      --giallo: #eab308;
+      --jolly: #a855f7;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen { display: none; flex: 1; padding: 16px; max-width: 520px; width: 100%; margin: 0 auto; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    h1, h2, h3 { margin: 0 0 12px; }
+    .card-box {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-light);
+      background: #0b1220;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: var(--panel-light); color: var(--text); }
+    button.danger { background: var(--rosso); color: #fff; }
+
+    /* Griglia Avatar */
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .avatar-item {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid transparent;
+      cursor: pointer;
+      background: #0b1220;
+    }
+    .avatar-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-item.selected { border-color: var(--accent); box-shadow: 0 0 12px rgba(56,189,248,0.6); }
+
+    /* Lobby */
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #0b1220;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .player-row img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--panel-light); }
+
+    /* Area Gioco */
+    #game-screen { padding: 10px; justify-content: space-between; height: 100dvh; overflow: hidden; }
+    .opponents-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .opp-chip {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .opp-chip.turn { border-color: var(--accent); background: #172a46; }
+    .opp-chip img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+    .badge {
+      background: var(--panel-light);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* Tavolo centrale */
+    .table-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .status-pill {
+      background: var(--panel);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 2px solid #fff; }
+    .piles { display: flex; gap: 18px; align-items: center; }
+
+    /* Carte */
+    .game-card {
+      width: 108px;
+      height: 158px;
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      color: #fff;
+      font-weight: 800;
+      border: 3px solid rgba(255,255,255,0.85);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      position: relative;
+      user-select: none;
+      flex: 0 0 auto;
+    }
+    .game-card.deck {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      cursor: pointer;
+      justify-content: center;
+      font-size: 1rem;
+    }
+    .c-rosso { background: linear-gradient(160deg, #f87171, #dc2626); }
+    .c-blu { background: linear-gradient(160deg, #60a5fa, #2563eb); }
+    .c-verde { background: linear-gradient(160deg, #4ade80, #16a34a); }
+    .c-giallo { background: linear-gradient(160deg, #facc15, #ca8a04); color: #1e1b08; }
+    .c-jolly { background: conic-gradient(from 45deg, #ef4444, #eab308, #22c55e, #3b82f6, #ef4444); text-shadow: 0 1px 4px #000; }
+
+    .card-title { font-size: 0.78rem; line-height: 1.1; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-img { width: 58px; height: 58px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,0.18); padding: 3px; }
+    .card-val { font-size: 1.55rem; line-height: 1; }
+    .card-eff { font-size: 0.65rem; opacity: 0.9; background: rgba(0,0,0,0.28); color: #fff; padding: 2px 6px; border-radius: 6px; }
+
+    /* Mano giocatore */
+    .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .uno-btn { width: auto; padding: 8px 16px; border-radius: 99px; background: #f97316; color: #fff; font-size: 0.85rem; }
+    .hand-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 12px 4px 8px;
+      min-height: 182px;
+      align-items: flex-end;
+    }
+    .hand-scroll .game-card { cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
+    .hand-scroll .game-card.playable { transform: translateY(-10px); box-shadow: 0 0 16px rgba(255,255,255,0.65); }
+    .hand-scroll .game-card.disabled { opacity: 0.55; transform: none; }
+
+    /* Modali */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--panel); border-radius: 18px; padding: 20px; width: 100%; max-width: 360px; }
+    .color-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .color-btn { height: 56px; border-radius: 12px; font-weight: 800; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- SCHERMATA 1: ACCESSO -->
+  <section id="login-screen" class="screen active">
+    <div class="card-box">
+      <h2>Entra in partita</h2>
+      <label for="nickname">Nickname</label>
+      <input id="nickname" type="text" maxlength="16" placeholder="Es. Marco" />
+
+      <label>Scegli immagine profilo</label>
+      <div id="avatar-grid" class="avatar-grid"></div>
+
+      <label for="room-code">Codice partita</label>
+      <input id="room-code" type="text" maxlength="12" placeholder="Es. FAMIGLIA1" style="text-transform: uppercase;" />
+
+      <label for="json-name">Nome file JSON carte (opzionale, senza .json)</label>
+      <input id="json-name" type="text" placeholder="Lascia vuoto per il mazzo base" />
+
+      <button id="join-btn">Entra / Crea Stanza</button>
+      <p id="login-msg" style="color:#fca5a5; font-size:0.85rem; margin-top:10px;"></p>
+    </div>
+  </section>
+
+  <!-- SCHERMATA 2: LOBBY -->
+  <section id="lobby-screen" class="screen">
+    <div class="card-box">
+      <h2>Stanza: <span id="lobby-code" style="color:var(--accent);"></span></h2>
+      <p style="color:var(--muted); font-size:0.85rem; margin-top:0;">
+        Mazzo selezionato: <strong id="lobby-deck" style="color:var(--text);">default</strong>
+      </p>
+      <div id="lobby-players"></div>
+      <button id="start-btn" style="margin-top:10px;">Avvia Partita</button>
+      <button id="leave-btn" class="secondary" style="margin-top:8px;">Esci</button>
+    </div>
+  </section>
+
+  <!-- SCHERMATA 3: TAVOLO DI GIOCO -->
+  <section id="game-screen" class="screen">
+    <div id="opponents-bar" class="opponents-bar"></div>
+
+    <div class="table-area">
+      <div class="status-pill">
+        <span id="turn-label">Turno...</span>
+        <span>• Colore: <span id="active-color-dot" class="color-dot"></span></span>
+        <span id="dir-label">↻</span>
+      </div>
+
+      <div class="piles">
+        <div id="draw-pile" class="game-card deck">
+          <div>PESCA</div>
+          <div id="deck-count" style="font-size:0.8rem; color:var(--muted); margin-top:4px;">0</div>
+        </div>
+        <div id="discard-slot"></div>
+      </div>
+
+      <div id="action-hint" style="font-size:0.82rem; color:var(--accent); min-height:18px; text-align:center;"></div>
+    </div>
+
+    <div>
+      <div class="hand-controls">
+        <span style="font-size:0.85rem; color:var(--muted);">Le tue carte (<span id="my-count">0</span>)</span>
+        <div style="display:flex; gap:6px;">
+          <button id="pass-btn" class="secondary" style="width:auto; padding:8px 12px; font-size:0.8rem; display:none;">Passa</button>
+          <button id="uno-btn" class="uno-btn">UNO!</button>
+        </div>
+      </div>
+      <div id="my-hand" class="hand-scroll"></div>
+    </div>
+  </section>
+
+  <!-- MODALE SCELTA COLORE -->
+  <div id="color-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3>Scegli il nuovo colore</h3>
+      <div class="color-choices">
+        <button class="color-btn" style="background:var(--rosso);" data-color="rosso">ROSSO</button>
+        <button class="color-btn" style="background:var(--blu);" data-color="blu">BLU</button>
+        <button class="color-btn" style="background:var(--verde);" data-color="verde">VERDE</button>
+        <button class="color-btn" style="background:var(--giallo); color:#1e1b08;" data-color="giallo">GIALLO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE SCELTA BERSAGLIO -->
+  <div id="target-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="target-title">Scegli un giocatore</h3>
+      <div id="target-list" style="display:flex; flex-direction:column; gap:8px; margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- MODALE VINCITORE -->
+  <div id="win-modal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <h2 id="winner-text">Ha vinto!</h2>
+      <button id="back-lobby-btn" style="margin-top:14px;">Torna alla Lobby</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const app = initializeApp({
+      databaseURL: "https://drow-family-default-rtdb.firebaseio.com"
+    });
+    const db = getDatabase(app);
+
+    // Mazzo di fallback se il file JSON esterno non esiste ancora
+    const FALLBACK_DECK = {
+      impostazioniDefault: { carteIniziali: 7, penalitaUno: 2 },
+      carte: [
+        { id: "r1", nome: "1 Rosso", colore: "rosso", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "r2", nome: "2 Rosso", colore: "rosso", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "r3", nome: "3 Rosso", colore: "rosso", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "r-p2", nome: "Pesca 2", colore: "rosso", valore: "+2", effetto: "+2;salta", quantita: 2, immagine: null },
+        { id: "r-sv", nome: "Svuota Rosso", colore: "rosso", valore: "SVUOTA", effetto: "-rosso-all", quantita: 1, immagine: null },
+        { id: "b1", nome: "1 Blu", colore: "blu", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "b2", nome: "2 Blu", colore: "blu", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "b3", nome: "3 Blu", colore: "blu", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "b-inv", nome: "Inverti", colore: "blu", valore: "↻", effetto: "inverti", quantita: 2, immagine: null },
+        { id: "v1", nome: "1 Verde", colore: "verde", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "v2", nome: "2 Verde", colore: "verde", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "v3", nome: "3 Verde", colore: "verde", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "v-salta", nome: "Salta", colore: "verde", valore: "⊘", effetto: "salta", quantita: 2, immagine: null },
+        { id: "g1", nome: "1 Giallo", colore: "giallo", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "g2", nome: "2 Giallo", colore: "giallo", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "g3", nome: "3 Giallo", colore: "giallo", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
+        { id: "g-mir", nome: "Mirino +3", colore: "giallo", valore: "++3", effetto: "++3", quantita: 2, immagine: null },
+        { id: "j-col", nome: "Cambia Colore", colore: "jolly", valore: "JOLLY", effetto: "scegli-colore", quantita: 3, immagine: null },
+        { id: "j-sc", nome: "Scambio Mano", colore: "jolly", valore: "SCAMBIO", effetto: "scegli-colore;scambia-mano", quantita: 2, immagine: null }
+      ]
+    };
+
+    // Stato locale
+    let myId = localStorage.getItem("drow_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("drow_player_id", myId);
+
+    let selectedAvatar = "immages/1.png";
+    let currentRoom = null;
+    let roomData = null;
+    let unsubscribeRoom = null;
+    let hasDrawnThisTurn = false;
+    let extraDiscardRemaining = 0;
+
+    // 1. Popola avatar da immages/1..30 (.png e .jpg)
+    const avatarGrid = document.getElementById("avatar-grid");
+    for (let i = 1; i <= 30; i++) {
+      ["png", "jpg"].forEach(ext => {
+        const path = `immages/${i}.${ext}`;
+        const probe = new Image();
+        probe.onload = () => {
+          const item = document.createElement("div");
+          item.className = "avatar-item" + (avatarGrid.children.length === 0 ? " selected" : "");
+          if (avatarGrid.children.length === 0) selectedAvatar = path;
+          const img = document.createElement("img");
+          img.src = path;
+          item.appendChild(img);
+          item.onclick = () => {
+            document.querySelectorAll(".avatar-item").forEach(el => el.classList.remove("selected"));
+            item.classList.add("selected");
+            selectedAvatar = path;
+          };
+          avatarGrid.appendChild(item);
+        };
+        probe.src = path;
+      });
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    // 2. Accesso alla stanza
+    document.getElementById("join-btn").onclick = async () => {
+      const nick = document.getElementById("nickname").value.trim();
+      const code = document.getElementById("room-code").value.trim().toUpperCase();
+      const jsonName = document.getElementById("json-name").value.trim().replace(/\.json$/i, "");
+      const msg = document.getElementById("login-msg");
+
+      if (!nick || !code) {
+        msg.textContent = "Inserisci sia il nickname che il codice partita.";
+        return;
+      }
+      msg.textContent = "";
+      currentRoom = code;
+
+      const roomRef = ref(db, `partite/${code}`);
+      const snap = await get(roomRef);
+
+      if (!snap.exists()) {
+        await set(roomRef, {
+          stato: "lobby",
+          mazzoNome: jsonName || "default",
+          direzione: 1,
+          coloreAttivo: "rosso",
+          turnoIndice: 0,
+          ordineGiocatori: [myId],
+          giocatori: {
+            [myId]: { nickname: nick, avatar: selectedAvatar, mano: [], dettoUno: false }
+          }
+        });
+      } else {
+        const data = snap.val();
+        const ordine = Array.isArray(data.ordineGiocatori) ? [...data.ordineGiocatori] : [];
+        if (!ordine.includes(myId)) ordine.push(myId);
+
+        const updates = {
+          [`giocatori/${myId}`]: {
+            nickname: nick,
+            avatar: selectedAvatar,
+            mano: data.giocatori?.[myId]?.mano || [],
+            dettoUno: false
+          },
+          ordineGiocatori: ordine
+        };
+        if (jsonName) updates.mazzoNome = jsonName;
+        await update(roomRef, updates);
+      }
+
+      listenRoom(code);
+    };
+
+    function listenRoom(code) {
+      if (unsubscribeRoom) unsubscribeRoom();
+      const roomRef = ref(db, `partite/${code}`);
+      unsubscribeRoom = onValue(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        roomData = snap.val();
+        render();
+      });
+    }
+
+    // 3. Caricamento JSON e Avvio partita
+    async function loadDeckJson(name) {
+      if (!name || name === "default") {
+        try {
+          const res = await fetch("default.json");
+          if (res.ok) return await res.json();
+        } catch (_) {}
+        return FALLBACK_DECK;
+      }
+      try {
+        const res = await fetch(`${encodeURIComponent(name)}.json`);
+        if (res.ok) return await res.json();
+      } catch (_) {}
+      alert(`File "${name}.json" non trovato, uso il mazzo base.`);
+      return FALLBACK_DECK;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    document.getElementById("start-btn").onclick = async () => {
+      if (!roomData) return;
+      const ordine = roomData.ordineGiocatori || [];
+      if (ordine.length < 2) {
+        alert("Servono almeno 2 giocatori per iniziare!");
+        return;
+      }
+
+      const deckConfig = await loadDeckJson(roomData.mazzoNome);
+      const carteIniziali = deckConfig.impostazioniDefault?.carteIniziali || 7;
+      let mazzo = [];
+
+      (deckConfig.carte || []).forEach((c, idx) => {
+        const qty = c.quantita || 1;
+        for (let k = 0; k < qty; k++) {
+          mazzo.push({
+            uid: `${c.id || idx}_${k}_${Math.random().toString(36).slice(2, 6)}`,
+            nome: c.nome || c.valore,
+            colore: (c.colore || "jolly").toLowerCase(),
+            valore: String(c.valore ?? ""),
+            effetto: c.effetto || "nessuno",
+            immagine: c.immagine || null
+          });
+        }
+      });
+
+      mazzo = shuffle(mazzo);
+      const giocatoriAggiornati = { ...roomData.giocatori };
+
+      ordine.forEach(pid => {
+        giocatoriAggiornati[pid].mano = mazzo.splice(0, carteIniziali);
+        giocatoriAggiornati[pid].dettoUno = false;
+      });
+
+      let primaCarta = mazzo.shift();
+      while (primaCarta && primaCarta.colore === "jolly" && mazzo.length > 0) {
+        mazzo.push(primaCarta);
+        primaCarta = mazzo.shift();
+      }
+
+      await update(ref(db, `partite/${currentRoom}`), {
+        stato: "in_corso",
+        direzione: 1,
+        turnoIndice: 0,
+        coloreAttivo: primaCarta.colore === "jolly" ? "rosso" : primaCarta.colore,
+        mazzoPesca: mazzo,
+        pilaScarti: [primaCarta],
+        giocatori: giocatoriAggiornati,
+        vincitore: null
+      });
+    };
+
+    document.getElementById("leave-btn").onclick = () => {
+      if (unsubscribeRoom) unsubscribeRoom();
+      showScreen("login-screen");
+    };
+
+    // 4. Rendering interfaccia
+    function createCardElement(card, clickable = false, playable = false) {
+      const el = document.createElement("div");
+      el.className = `game-card c-${card.colore}` + (clickable ? (playable ? " playable" : " disabled") : "");
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = card.nome;
+      el.appendChild(title);
+
+      if (card.immagine) {
+        const img = document.createElement("img");
+        img.className = "card-img";
+        img.src = card.immagine;
+        el.appendChild(img);
+      }
+
+      const val = document.createElement("div");
+      val.className = "card-val";
+      val.textContent = card.valore;
+      el.appendChild(val);
+
+      if (card.effetto && card.effetto !== "nessuno") {
+        const eff = document.createElement("div");
+        eff.className = "card-eff";
+        eff.textContent = card.effetto;
+        el.appendChild(eff);
+      }
+
+      return el;
+    }
+
+    function canPlayCard(card, topCard, activeColor) {
+      if (!topCard) return true;
+      if (extraDiscardRemaining > 0) {
+        return card.colore === activeColor || card.valore === topCard.valore || card.colore === "jolly";
+      }
+      return card.colore === "jolly" || card.colore === activeColor || card.valore === topCard.valore;
+    }
+
+    function render() {
+      if (!roomData) return;
+
+      if (roomData.stato === "lobby") {
+        showScreen("lobby-screen");
+        document.getElementById("lobby-code").textContent = currentRoom;
+        document.getElementById("lobby-deck").textContent = roomData.mazzoNome || "default";
+
+        const list = document.getElementById("lobby-players");
+        list.innerHTML = "";
+        (roomData.ordineGiocatori || []).forEach(pid => {
+          const p = roomData.giocatori?.[pid];
+          if (!p) return;
+          const row = document.createElement("div");
+          row.className = "player-row";
+          row.innerHTML = `<img src="${p.avatar}" onerror="this.style.visibility='hidden'"><strong>${p.nickname}</strong>`;
+          list.appendChild(row);
+        });
+        return;
+      }
+
+      showScreen("game-screen");
+
+      const ordine = roomData.ordineGiocatori || [];
+      const activePid = ordine[roomData.turnoIndice || 0];
+      const isMyTurn = activePid === myId;
+      const topCard = (roomData.pilaScarti || []).slice(-1)[0];
+
+      // Avversari
+      const oppBar = document.getElementById("opponents-bar");
+      oppBar.innerHTML = "";
+      ordine.forEach(pid => {
+        const p = roomData.giocatori?.[pid];
+        if (!p) return;
+        const count = (p.mano || []).length;
+        const chip = document.createElement("div");
+        chip.className = "opp-chip" + (pid === activePid ? " turn" : "");
+        chip.innerHTML = `
+          <img src="${p.avatar}" onerror="this.style.visibility='hidden'">
+          <span>${p.nickname}${pid === myId ? " (Tu)" : ""}</span>
+          <span class="badge">${count}</span>
+          ${count === 1 && !p.dettoUno && pid !== myId ? '<span class="badge" style="background:var(--rosso);cursor:pointer;">!</span>' : ""}
+        `;
+        // Penalità se qualcuno ha 1 carta e non ha premuto UNO!
+        if (count === 1 && !p.dettoUno && pid !== myId) {
+          chip.onclick = () => catchUno(pid);
+        }
+        oppBar.appendChild(chip);
+      });
+
+      // Stato centrale
+      const activePlayer = roomData.giocatori?.[activePid];
+      document.getElementById("turn-label").textContent = isMyTurn ? "Tocca a TE!" : `Turno di ${activePlayer?.nickname || "..."}`;
+      document.getElementById("dir-label").textContent = (roomData.direzione || 1) === 1 ? "↻" : "↺";
+
+      const colorMap = { rosso: "var(--rosso)", blu: "var(--blu)", verde: "var(--verde)", giallo: "var(--giallo)" };
+      document.getElementById("active-color-dot").style.background = colorMap[roomData.coloreAttivo] || "#fff";
+      document.getElementById("deck-count").textContent = (roomData.mazzoPesca || []).length + " carte";
+
+      const discardSlot = document.getElementById("discard-slot");
+      discardSlot.innerHTML = "";
+      if (topCard) discardSlot.appendChild(createCardElement(topCard, false));
+
+      // Controlli mano
+      const myHand = roomData.giocatori?.[myId]?.mano || [];
+      document.getElementById("my-count").textContent = myHand.length;
+      document.getElementById("pass-btn").style.display = (isMyTurn && (hasDrawnThisTurn || extraDiscardRemaining > 0)) ? "inline-block" : "none";
+      document.getElementById("action-hint").textContent = extraDiscardRemaining > 0
+        ? `Puoi scartare ancora ${extraDiscardRemaining} carte compatibili oppure Passa.`
+        : (isMyTurn ? "Gioca una carta evidenziata o pesca dal mazzo." : "");
+
+      const handEl = document.getElementById("my-hand");
+      handEl.innerHTML = "";
+      myHand.forEach((card, index) => {
+        const playable = isMyTurn && canPlayCard(card, topCard, roomData.coloreAttivo);
+        const cardEl = createCardElement(card, true, playable);
+        if (playable) {
+          cardEl.onclick = () => playCard(index);
+        }
+        handEl.appendChild(cardEl);
+      });
+
+      // Modale vittoria
+      const winModal = document.getElementById("win-modal");
+      if (roomData.stato === "finita" && roomData.vincitore) {
+        const wName = roomData.giocatori?.[roomData.vincitore]?.nickname || "Un giocatore";
+        document.getElementById("winner-text").textContent = `Ha vinto ${wName}!`;
+        winModal.classList.add("open");
+      } else {
+        winModal.classList.remove("open");
+      }
+    }
+
+    // 5. Azioni di gioco e Vocabolario Effetti
+    function drawFromPile(state, count) {
+      const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (state.mazzoPesca.length === 0 && state.pilaScarti.length > 1) {
+          const top = state.pilaScarti.pop();
+          state.mazzoPesca = shuffle(state.pilaScarti);
+          state.pilaScarti = [top];
+        }
+        if (state.mazzoPesca.length > 0) {
+          drawn.push(state.mazzoPesca.shift());
+        }
+      }
+      return drawn;
+    }
+
+    function nextIndex(currentIdx, dir, len, step = 1) {
+      return (((currentIdx + dir * step) % len) + len) % len;
+    }
+
+    function askColor() {
+      return new Promise(resolve => {
+        const modal = document.getElementById("color-modal");
+        modal.classList.add("open");
+        modal.querySelectorAll(".color-btn").forEach(btn => {
+          btn.onclick = () => {
+            modal.classList.remove("open");
+            resolve(btn.dataset.color);
+          };
+        });
+      });
+    }
+
+    function askTarget(titleText) {
+      return new Promise(resolve => {
+        const modal = document.getElementById("target-modal");
+        document.getElementById("target-title").textContent = titleText;
+        const list = document.getElementById("target-list");
+        list.innerHTML = "";
+
+        (roomData.ordineGiocatori || []).forEach(pid => {
+          if (pid === myId) return;
+          const p = roomData.giocatori?.[pid];
+          const btn = document.createElement("button");
+          btn.className = "secondary";
+          btn.textContent = `${p.nickname} (${(p.mano || []).length} carte)`;
+          btn.onclick = () => {
+            modal.classList.remove("open");
+            resolve(pid);
+          };
+          list.appendChild(btn);
+        });
+        modal.classList.add("open");
+      });
+    }
+
+    async function playCard(cardIndex) {
+      const state = structuredClone(roomData);
+      state.mazzoPesca = state.mazzoPesca || [];
+      state.pilaScarti = state.pilaScarti || [];
+
+      const ordine = state.ordineGiocatori;
+      const myHand = state.giocatori[myId].mano || [];
+      const [played] = myHand.splice(cardIndex, 1);
+      state.pilaScarti.push(played);
+
+      if (played.colore !== "jolly") {
+        state.coloreAttivo = played.colore;
+      }
+
+      // Se stavamo completando uno scarto multiplo (-N)
+      if (extraDiscardRemaining > 0) {
+        extraDiscardRemaining--;
+        if (myHand.length === 0) {
+          state.stato = "finita";
+          state.vincitore = myId;
+          extraDiscardRemaining = 0;
+        } else if (extraDiscardRemaining === 0) {
+          state.turnoIndice = nextIndex(state.turnoIndice, state.direzione, ordine.length, 1);
+          hasDrawnThisTurn = false;
+        }
+        await update(ref(db, `partite/${currentRoom}`), state);
+        return;
+      }
+
+      // Esecuzione vocabolario effetti separati da ';'
+      const tokens = (played.effetto || "nessuno").split(";").map(t => t.trim()).filter(Boolean);
+      let stepAvanzamento = 1;
+
+      for (const token of tokens) {
+        if (token === "nessuno") continue;
+
+        if (token === "inverti") {
+          state.direzione *= -1;
+          if (ordine.length === 2) stepAvanzamento += 1;
+        } else if (token === "salta") {
+          stepAvanzamento += 1;
+        } else if (token === "salta-scelta") {
+          const targetId = await askTarget("Chi salta il prossimo turno?");
+          const tIdx = ordine.indexOf(targetId);
+          if (tIdx === nextIndex(state.turnoIndice, state.direzione, ordine.length, 1)) {
+            stepAvanzamento += 1;
+          }
+        } else if (token === "scegli-colore") {
+          state.coloreAttivo = await askColor();
+        } else if (token === "scambia-mano") {
+          const targetId = await askTarget("Con chi scambi la mano?");
+          const temp = state.giocatori[myId].mano || [];
+          state.giocatori[myId].mano = state.giocatori[targetId].mano || [];
+          state.giocatori[targetId].mano = temp;
+        } else if (/^\+\+(\d+)$/.test(token)) {
+          const n = parseInt(token.slice(2), 10);
+          const targetId = await askTarget(`A chi fai pescare +${n} carte?`);
+          state.giocatori[targetId].mano = (state.giocatori[targetId].mano || []).concat(drawFromPile(state, n));
+        } else if (/^\+(\d+)$/.test(token)) {
+          const n = parseInt(token.slice(1), 10);
+          const nextPid = ordine[nextIndex(state.turnoIndice, state.direzione, ordine.length, 1)];
+          state.giocatori[nextPid].mano = (state.giocatori[nextPid].mano || []).concat(drawFromPile(state, n));
+        } else if (/^all\+(\d+)$/.test(token)) {
+          const n = parseInt(token.split("+")[1], 10);
+          ordine.forEach(pid => {
+            if (pid !== myId) {
+              state.giocatori[pid].mano = (state.giocatori[pid].mano || []).concat(drawFromPile(state, n));
+            }
+          });
+        } else if (/^-([a-z]+)-all$/i.test(token)) {
+          const col = token.match(/^-([a-z]+)-all$/i)[1].toLowerCase();
+          const restanti = [];
+          (state.giocatori[myId].mano || []).forEach(c => {
+            if (c.colore === col) state.pilaScarti.push(c);
+            else restanti.push(c);
+          });
+          state.giocatori[myId].mano = restanti;
+        } else if (/^-(\d+)$/.test(token)) {
+          const n = parseInt(token.slice(1), 10);
+          if ((state.giocatori[myId].mano || []).length > 0 && n > 0) {
+            extraDiscardRemaining = n;
+            stepAvanzamento = 0;
+          }
+        }
+      }
+
+      if ((state.giocatori[myId].mano || []).length === 0) {
+        state.stato = "finita";
+        state.vincitore = myId;
+        extraDiscardRemaining = 0;
+      } else if (stepAvanzamento > 0) {
+        state.turnoIndice = nextIndex(state.turnoIndice, state.direzione, ordine.length, stepAvanzamento);
+        hasDrawnThisTurn = false;
+      }
+
+      await update(ref(db, `partite/${currentRoom}`), state);
+    }
+
+    // Pesca dal mazzo
+    document.getElementById("draw-pile").onclick = async () => {
+      if (!roomData || roomData.stato !== "in_corso") return;
+      const ordine = roomData.ordineGiocatori || [];
+      if (ordine[roomData.turnoIndice || 0] !== myId || hasDrawnThisTurn) return;
+
+      const state = structuredClone(roomData);
+      state.mazzoPesca = state.mazzoPesca || [];
+      state.pilaScarti = state.pilaScarti || [];
+
+      const pescate = drawFromPile(state, 1);
+      if (pescate.length > 0) {
+        state.giocatori[myId].mano = (state.giocatori[myId].mano || []).concat(pescate);
+        state.giocatori[myId].dettoUno = false;
+      }
+
+      const topCard = state.pilaScarti.slice(-1)[0];
+      if (pescate[0] && canPlayCard(pescate[0], topCard, state.coloreAttivo)) {
+        hasDrawnThisTurn = true;
+      } else {
+        state.turnoIndice = nextIndex(state.turnoIndice, state.direzione, ordine.length, 1);
+        hasDrawnThisTurn = false;
+      }
+
+      await update(ref(db, `partite/${currentRoom}`), state);
+    };
+
+    // Passa turno dopo aver pescato o durante scarto multiplo
+    document.getElementById("pass-btn").onclick = async () => {
+      if (!roomData) return;
+      const ordine = roomData.ordineGiocatori || [];
+      hasDrawnThisTurn = false;
+      extraDiscardRemaining = 0;
+      await update(ref(db, `partite/${currentRoom}`), {
+        turnoIndice: nextIndex(roomData.turnoIndice || 0, roomData.direzione || 1, ordine.length, 1)
+      });
+    };
+
+    // Pulsante UNO! e Penalità avversari
+    document.getElementById("uno-btn").onclick = async () => {
+      if (!roomData) return;
+      await update(ref(db, `partite/${currentRoom}/giocatori/${myId}`), { dettoUno: true });
+    };
+
+    async function catchUno(targetPid) {
+      const state = structuredClone(roomData);
+      state.mazzoPesca = state.mazzoPesca || [];
+      state.pilaScarti = state.pilaScarti || [];
+      const pescate = drawFromPile(state, 2);
+      state.giocatori[targetPid].mano = (state.giocatori[targetPid].mano || []).concat(pescate);
+      state.giocatori[targetPid].dettoUno = true;
+      await update(ref(db, `partite/${currentRoom}`), state);
+    }
+
+    document.getElementById("back-lobby-btn").onclick = async () => {
+      await update(ref(db, `partite/${currentRoom}`), { stato: "lobby", vincitore: null });
+    };
+  </script>
+</body>
+</html>
