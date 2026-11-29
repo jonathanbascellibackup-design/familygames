@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Drow Cards - Party Game</title>
+  <title>DUE - Party Game</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -190,7 +190,7 @@
     .card-title { font-size: 0.78rem; line-height: 1.1; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card-img { width: 58px; height: 58px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,0.18); padding: 3px; }
     .card-val { font-size: 1.55rem; line-height: 1; }
-    .card-eff { font-size: 0.65rem; opacity: 0.9; background: rgba(0,0,0,0.28); color: #fff; padding: 2px 6px; border-radius: 6px; }
+    .card-eff { font-size: 0.65rem; opacity: 0.95; background: rgba(0,0,0,0.35); color: #fff; padding: 2px 6px; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Mano giocatore */
     .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -326,33 +326,31 @@
     });
     const db = getDatabase(app);
 
-    // Mazzo di fallback se il file JSON esterno non esiste ancora
     const FALLBACK_DECK = {
       impostazioniDefault: { carteIniziali: 7, penalitaUno: 2 },
       carte: [
-        { id: "r1", nome: "1 Rosso", colore: "rosso", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "r2", nome: "2 Rosso", colore: "rosso", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "r3", nome: "3 Rosso", colore: "rosso", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "r-p2", nome: "Pesca 2", colore: "rosso", valore: "+2", effetto: "+2;salta", quantita: 2, immagine: null },
-        { id: "r-sv", nome: "Svuota Rosso", colore: "rosso", valore: "SVUOTA", effetto: "-rosso-all", quantita: 1, immagine: null },
-        { id: "b1", nome: "1 Blu", colore: "blu", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "b2", nome: "2 Blu", colore: "blu", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "b3", nome: "3 Blu", colore: "blu", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "b-inv", nome: "Inverti", colore: "blu", valore: "↻", effetto: "inverti", quantita: 2, immagine: null },
-        { id: "v1", nome: "1 Verde", colore: "verde", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "v2", nome: "2 Verde", colore: "verde", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "v3", nome: "3 Verde", colore: "verde", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "v-salta", nome: "Salta", colore: "verde", valore: "⊘", effetto: "salta", quantita: 2, immagine: null },
-        { id: "g1", nome: "1 Giallo", colore: "giallo", valore: "1", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "g2", nome: "2 Giallo", colore: "giallo", valore: "2", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "g3", nome: "3 Giallo", colore: "giallo", valore: "3", effetto: "nessuno", quantita: 2, immagine: null },
-        { id: "g-mir", nome: "Mirino +3", colore: "giallo", valore: "++3", effetto: "++3", quantita: 2, immagine: null },
-        { id: "j-col", nome: "Cambia Colore", colore: "jolly", valore: "JOLLY", effetto: "scegli-colore", quantita: 3, immagine: null },
-        { id: "j-sc", nome: "Scambio Mano", colore: "jolly", valore: "SCAMBIO", effetto: "scegli-colore;scambia-mano", quantita: 2, immagine: null }
+        { id: "r1", nome: "1 Rosso", colore: "rosso", valore: "1", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "r2", nome: "2 Rosso", colore: "rosso", valore: "2", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "r3", nome: "3 Rosso", colore: "rosso", valore: "3", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "r-p2", nome: "Pesca 2", colore: "rosso", valore: "+2", effetto: "+2;salta", testoEffetto: "+2 al prossimo e salta", quantita: 2, immagine: null },
+        { id: "r-sv", nome: "Svuota Rosso", colore: "rosso", valore: "SVUOTA", effetto: "-rosso-all", testoEffetto: "Scarta tutti i rossi", quantita: 1, immagine: null },
+        { id: "b1", nome: "1 Blu", colore: "blu", valore: "1", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "b2", nome: "2 Blu", colore: "blu", valore: "2", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "b3", nome: "3 Blu", colore: "blu", valore: "3", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "b-inv", nome: "Inverti", colore: "blu", valore: "↻", effetto: "inverti", testoEffetto: "Inverti giro", quantita: 2, immagine: null },
+        { id: "v1", nome: "1 Verde", colore: "verde", valore: "1", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "v2", nome: "2 Verde", colore: "verde", valore: "2", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "v3", nome: "3 Verde", colore: "verde", valore: "3", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "v-salta", nome: "Salta", colore: "verde", valore: "⊘", effetto: "salta", testoEffetto: "Salta turno", quantita: 2, immagine: null },
+        { id: "g1", nome: "1 Giallo", colore: "giallo", valore: "1", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "g2", nome: "2 Giallo", colore: "giallo", valore: "2", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "g3", nome: "3 Giallo", colore: "giallo", valore: "3", effetto: "nessuno", testoEffetto: "", quantita: 2, immagine: null },
+        { id: "g-mir", nome: "Mirino +3", colore: "giallo", valore: "+3", effetto: "++3", testoEffetto: "+3 a scelta", quantita: 2, immagine: null },
+        { id: "j-col", nome: "Cambia Colore", colore: "jolly", valore: "JOLLY", effetto: "scegli-colore", testoEffetto: "Scegli colore", quantita: 3, immagine: null },
+        { id: "j-sc", nome: "Scambio Mano", colore: "jolly", valore: "SCAMBIO", effetto: "scegli-colore;scambia-mano", testoEffetto: "Scegli colore e scambia mano", quantita: 2, immagine: null }
       ]
     };
 
-    // Stato locale
     let myId = localStorage.getItem("drow_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
     localStorage.setItem("drow_player_id", myId);
 
@@ -363,7 +361,35 @@
     let hasDrawnThisTurn = false;
     let extraDiscardRemaining = 0;
 
-    // 1. Popola avatar da immages/1..30 (.png e .jpg)
+    // Traduce il codice `effetto` in una etichetta leggibile se `testoEffetto` non è impostato
+    function formatEffectLabel(card) {
+      if (card.testoEffetto && String(card.testoEffetto).trim() !== "") {
+        return String(card.testoEffetto).trim();
+      }
+      const raw = (card.effetto || "").trim();
+      if (!raw || raw === "nessuno") return "";
+
+      const parts = raw.split(";").map(s => s.trim()).filter(Boolean).map(tok => {
+        if (tok === "inverti") return "Inverti giro";
+        if (tok === "salta") return "Salta turno";
+        if (tok === "salta-scelta") return "Salta a scelta";
+        if (tok === "scegli-colore") return "Scegli colore";
+        if (tok === "scambia-mano") return "Scambia mano";
+        if (/^\+\+(\d+)$/.test(tok)) return `+${tok.slice(2)} a scelta`;
+        if (/^\+(\d+)$/.test(tok)) return `+${tok.slice(1)} al prossimo`;
+        if (/^all\+(\d+)$/.test(tok)) return `+${tok.split("+")[1]} a tutti`;
+        if (/^-([a-z]+)-all$/i.test(tok)) {
+          const col = tok.match(/^-([a-z]+)-all$/i)[1];
+          return `Scarta tutti i ${col}`;
+        }
+        if (/^-(\d+)$/.test(tok)) return `Scarta fino a ${tok.slice(1)}`;
+        return "";
+      }).filter(Boolean);
+
+      return parts.join(" • ");
+    }
+
+    // Popola avatar da immages/1..30 (.png e .jpg)
     const avatarGrid = document.getElementById("avatar-grid");
     for (let i = 1; i <= 30; i++) {
       ["png", "jpg"].forEach(ext => {
@@ -392,7 +418,6 @@
       document.getElementById(id).classList.add("active");
     }
 
-    // 2. Accesso alla stanza
     document.getElementById("join-btn").onclick = async () => {
       const nick = document.getElementById("nickname").value.trim();
       const code = document.getElementById("room-code").value.trim().toUpperCase();
@@ -452,7 +477,6 @@
       });
     }
 
-    // 3. Caricamento JSON e Avvio partita
     async function loadDeckJson(name) {
       if (!name || name === "default") {
         try {
@@ -499,6 +523,7 @@
             colore: (c.colore || "jolly").toLowerCase(),
             valore: String(c.valore ?? ""),
             effetto: c.effetto || "nessuno",
+            testoEffetto: c.testoEffetto || c.descrizione || "",
             immagine: c.immagine || null
           });
         }
@@ -535,7 +560,6 @@
       showScreen("login-screen");
     };
 
-    // 4. Rendering interfaccia
     function createCardElement(card, clickable = false, playable = false) {
       const el = document.createElement("div");
       el.className = `game-card c-${card.colore}` + (clickable ? (playable ? " playable" : " disabled") : "");
@@ -557,10 +581,11 @@
       val.textContent = card.valore;
       el.appendChild(val);
 
-      if (card.effetto && card.effetto !== "nessuno") {
+      const label = formatEffectLabel(card);
+      if (label) {
         const eff = document.createElement("div");
         eff.className = "card-eff";
-        eff.textContent = card.effetto;
+        eff.textContent = label;
         el.appendChild(eff);
       }
 
@@ -576,7 +601,19 @@
     }
 
     function render() {
-      if (!roomData) return;
+      const winModal = document.getElementById("win-modal");
+      if (!roomData) {
+        winModal.classList.remove("open");
+        return;
+      }
+
+      if (roomData.stato === "finita" && roomData.vincitore) {
+        const wName = roomData.giocatori?.[roomData.vincitore]?.nickname || "Un giocatore";
+        document.getElementById("winner-text").textContent = `Ha vinto ${wName}!`;
+        winModal.classList.add("open");
+      } else {
+        winModal.classList.remove("open");
+      }
 
       if (roomData.stato === "lobby") {
         showScreen("lobby-screen");
@@ -603,7 +640,6 @@
       const isMyTurn = activePid === myId;
       const topCard = (roomData.pilaScarti || []).slice(-1)[0];
 
-      // Avversari
       const oppBar = document.getElementById("opponents-bar");
       oppBar.innerHTML = "";
       ordine.forEach(pid => {
@@ -618,14 +654,12 @@
           <span class="badge">${count}</span>
           ${count === 1 && !p.dettoUno && pid !== myId ? '<span class="badge" style="background:var(--rosso);cursor:pointer;">!</span>' : ""}
         `;
-        // Penalità se qualcuno ha 1 carta e non ha premuto UNO!
         if (count === 1 && !p.dettoUno && pid !== myId) {
           chip.onclick = () => catchUno(pid);
         }
         oppBar.appendChild(chip);
       });
 
-      // Stato centrale
       const activePlayer = roomData.giocatori?.[activePid];
       document.getElementById("turn-label").textContent = isMyTurn ? "Tocca a TE!" : `Turno di ${activePlayer?.nickname || "..."}`;
       document.getElementById("dir-label").textContent = (roomData.direzione || 1) === 1 ? "↻" : "↺";
@@ -638,7 +672,6 @@
       discardSlot.innerHTML = "";
       if (topCard) discardSlot.appendChild(createCardElement(topCard, false));
 
-      // Controlli mano
       const myHand = roomData.giocatori?.[myId]?.mano || [];
       document.getElementById("my-count").textContent = myHand.length;
       document.getElementById("pass-btn").style.display = (isMyTurn && (hasDrawnThisTurn || extraDiscardRemaining > 0)) ? "inline-block" : "none";
@@ -656,19 +689,8 @@
         }
         handEl.appendChild(cardEl);
       });
-
-      // Modale vittoria
-      const winModal = document.getElementById("win-modal");
-      if (roomData.stato === "finita" && roomData.vincitore) {
-        const wName = roomData.giocatori?.[roomData.vincitore]?.nickname || "Un giocatore";
-        document.getElementById("winner-text").textContent = `Ha vinto ${wName}!`;
-        winModal.classList.add("open");
-      } else {
-        winModal.classList.remove("open");
-      }
     }
 
-    // 5. Azioni di gioco e Vocabolario Effetti
     function drawFromPile(state, count) {
       const drawn = [];
       for (let i = 0; i < count; i++) {
@@ -738,7 +760,6 @@
         state.coloreAttivo = played.colore;
       }
 
-      // Se stavamo completando uno scarto multiplo (-N)
       if (extraDiscardRemaining > 0) {
         extraDiscardRemaining--;
         if (myHand.length === 0) {
@@ -753,7 +774,6 @@
         return;
       }
 
-      // Esecuzione vocabolario effetti separati da ';'
       const tokens = (played.effetto || "nessuno").split(";").map(t => t.trim()).filter(Boolean);
       let stepAvanzamento = 1;
 
@@ -822,7 +842,6 @@
       await update(ref(db, `partite/${currentRoom}`), state);
     }
 
-    // Pesca dal mazzo
     document.getElementById("draw-pile").onclick = async () => {
       if (!roomData || roomData.stato !== "in_corso") return;
       const ordine = roomData.ordineGiocatori || [];
@@ -849,7 +868,6 @@
       await update(ref(db, `partite/${currentRoom}`), state);
     };
 
-    // Passa turno dopo aver pescato o durante scarto multiplo
     document.getElementById("pass-btn").onclick = async () => {
       if (!roomData) return;
       const ordine = roomData.ordineGiocatori || [];
@@ -860,7 +878,6 @@
       });
     };
 
-    // Pulsante UNO! e Penalità avversari
     document.getElementById("uno-btn").onclick = async () => {
       if (!roomData) return;
       await update(ref(db, `partite/${currentRoom}/giocatori/${myId}`), { dettoUno: true });
@@ -876,8 +893,22 @@
       await update(ref(db, `partite/${currentRoom}`), state);
     }
 
+    // Chiude immediatamente il modale e riporta alla lobby
     document.getElementById("back-lobby-btn").onclick = async () => {
-      await update(ref(db, `partite/${currentRoom}`), { stato: "lobby", vincitore: null });
+      document.getElementById("win-modal").classList.remove("open");
+      hasDrawnThisTurn = false;
+      extraDiscardRemaining = 0;
+      if (roomData) {
+        roomData.stato = "lobby";
+        roomData.vincitore = null;
+        render();
+      }
+      if (currentRoom) {
+        await update(ref(db, `partite/${currentRoom}`), {
+          stato: "lobby",
+          vincitore: null
+        });
+      }
     };
   </script>
 </body>
