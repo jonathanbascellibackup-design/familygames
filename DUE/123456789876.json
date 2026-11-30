@@ -1,5 +1,5 @@
 {
-  "versione": "1.0",
+  "versione": "1.1",
   "impostazioniDefault": {
     "carteIniziali": 7,
     "penalitaUno": 2
@@ -10,8 +10,8 @@
       "nome": "Micio è passato sul tavolo ed ha mescolato le carte",
       "colore": "rosso",
       "valore": "MICIO",
-      "effetto": "sostituisci-mano",
-      "testoEffetto": "Scambia le tue carte con X a caso",
+      "effetto": "scambia-casuale",
+      "testoEffetto": "Scambia la mano con un giocatore a caso",
       "quantita": 2,
       "immagine": null
     },
@@ -21,7 +21,7 @@
       "colore": "blu",
       "valore": "PULCE",
       "effetto": "++skip",
-      "testoEffetto": "A scelta: fermo un turno senza pescare",
+      "testoEffetto": "A scelta: fermo un turno",
       "quantita": 2,
       "immagine": null
     },
