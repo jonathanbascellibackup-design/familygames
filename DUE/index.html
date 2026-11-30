@@ -74,7 +74,6 @@
     button.danger { background: var(--rosso); color: #fff; }
     button.mini { width: auto; padding: 7px 11px; font-size: 0.78rem; border-radius: 9px; }
 
-    /* Griglia Avatar */
     .avatar-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -95,7 +94,6 @@
     .avatar-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .avatar-item.selected { border-color: var(--accent); box-shadow: 0 0 12px rgba(56,189,248,0.6); }
 
-    /* Lobby */
     .player-row {
       display: flex;
       align-items: center;
@@ -107,7 +105,6 @@
     }
     .player-row img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--panel-light); }
 
-    /* Area Gioco */
     #game-screen { padding: 10px; justify-content: space-between; height: 100dvh; overflow: hidden; }
     .top-bar {
       display: flex;
@@ -144,7 +141,6 @@
       font-size: 0.78rem;
     }
 
-    /* Tavolo centrale */
     .table-area {
       display: flex;
       flex-direction: column;
@@ -187,7 +183,6 @@
     .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 2px solid #fff; }
     .piles { display: flex; gap: 18px; align-items: center; }
 
-    /* Carte */
     .game-card {
       width: 122px;
       height: 176px;
@@ -261,7 +256,6 @@
       word-break: break-word;
     }
 
-    /* Mano giocatore */
     .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .due-btn { width: auto; padding: 8px 16px; border-radius: 99px; background: #f97316; color: #fff; font-size: 0.85rem; }
     .hand-scroll {
@@ -276,7 +270,6 @@
     .hand-scroll .game-card.playable { transform: translateY(-10px); box-shadow: 0 0 16px rgba(255,255,255,0.65); }
     .hand-scroll .game-card.disabled { opacity: 0.55; transform: none; }
 
-    /* Modali */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
@@ -290,12 +283,11 @@
 </head>
 <body>
 
-  <!-- SCHERMATA 1: ACCESSO -->
   <section id="login-screen" class="screen active">
     <div class="card-box">
       <h2>DUE — Entra in partita</h2>
       <label for="nickname">Nickname</label>
-      <input id="nickname" type="text" maxlength="16" placeholder="Es. Zio A." />
+      <input id="nickname" type="text" maxlength="16" placeholder="Es. Marco" />
 
       <label>Scegli immagine profilo</label>
       <div id="avatar-grid" class="avatar-grid"></div>
@@ -303,20 +295,19 @@
       <label for="room-code">Codice partita</label>
       <input id="room-code" type="text" maxlength="12" placeholder="Es. FAMIGLIA1" style="text-transform: uppercase;" />
 
-      <label for="json-name">Nome file JSON carte (opzionale, senza .json)</label>
-      <input id="json-name" type="text" placeholder="Lascia vuoto per il mazzo base" />
+      <label for="json-name">Nome file JSON carte personalizzate (opzionale, senza .json)</label>
+      <input id="json-name" type="text" placeholder="Si unisce alle carte standard" />
 
       <button id="join-btn">Entra / Crea Stanza</button>
       <p id="login-msg" style="color:#fca5a5; font-size:0.85rem; margin-top:10px;"></p>
     </div>
   </section>
 
-  <!-- SCHERMATA 2: LOBBY -->
   <section id="lobby-screen" class="screen">
     <div class="card-box">
       <h2>DUE • Stanza: <span id="lobby-code" style="color:var(--accent);"></span></h2>
       <p style="color:var(--muted); font-size:0.85rem; margin-top:0;">
-        Mazzo selezionato: <strong id="lobby-deck" style="color:var(--text);">default</strong>
+        Mazzo: <strong id="lobby-deck" style="color:var(--text);">standard</strong>
       </p>
       <div id="lobby-players"></div>
       <p id="lobby-status" style="color:var(--muted); font-size:0.84rem; margin:8px 0 4px;"></p>
@@ -325,7 +316,6 @@
     </div>
   </section>
 
-  <!-- SCHERMATA 3: TAVOLO DI GIOCO -->
   <section id="game-screen" class="screen">
     <div class="top-bar">
       <div id="opponents-bar" class="opponents-bar"></div>
@@ -365,7 +355,6 @@
     </div>
   </section>
 
-  <!-- MODALE SEI ANCORA QUI? -->
   <div id="afk-modal" class="modal-backdrop">
     <div class="modal-box" style="text-align:center;">
       <h3>Sei ancora qui?</h3>
@@ -379,7 +368,6 @@
     </div>
   </div>
 
-  <!-- MODALE SCELTA COLORE -->
   <div id="color-modal" class="modal-backdrop">
     <div class="modal-box">
       <h3>Scegli il nuovo colore</h3>
@@ -392,7 +380,6 @@
     </div>
   </div>
 
-  <!-- MODALE SCELTA BERSAGLIO -->
   <div id="target-modal" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="target-title">Scegli un giocatore</h3>
@@ -400,7 +387,6 @@
     </div>
   </div>
 
-  <!-- MODALE VINCITORE -->
   <div id="win-modal" class="modal-backdrop">
     <div class="modal-box" style="text-align:center;">
       <h2 id="winner-text">Ha vinto!</h2>
@@ -554,7 +540,7 @@
       if (!snap.exists()) {
         await set(roomRef, {
           stato: "lobby",
-          mazzoNome: jsonName || "default",
+          mazzoNome: jsonName || "standard",
           direzione: 1,
           coloreAttivo: "rosso",
           turnoIndice: 0,
@@ -680,20 +666,38 @@
       }
     };
 
-    async function loadDeckJson(name) {
-      if (!name || name === "default") {
-        try {
-          const res = await fetch("default.json");
-          if (res.ok) return await res.json();
-        } catch (_) {}
-        return FALLBACK_DECK;
-      }
+    async function getStandardDeck() {
       try {
-        const res = await fetch(`${encodeURIComponent(name)}.json`);
+        const res = await fetch("default.json");
         if (res.ok) return await res.json();
       } catch (_) {}
-      alert(`File "${name}.json" non trovato, uso il mazzo base.`);
       return FALLBACK_DECK;
+    }
+
+    // Unisce sempre le carte standard con eventuali carte personalizzate del JSON indicato
+    async function loadCombinedDeck(customName) {
+      const standardDeck = await getStandardDeck();
+      const carteIniziali = Number(standardDeck.impostazioniDefault?.carteIniziali) || 7;
+      const combinedCards = [...(standardDeck.carte || [])];
+
+      const cleanName = (customName || "").trim().replace(/\.json$/i, "");
+      if (cleanName && cleanName.toLowerCase() !== "default" && cleanName.toLowerCase() !== "standard") {
+        try {
+          const res = await fetch(`${encodeURIComponent(cleanName)}.json`);
+          if (res.ok) {
+            const customJson = await res.json();
+            if (Array.isArray(customJson.carte)) {
+              combinedCards.push(...customJson.carte);
+            }
+          } else {
+            alert(`File "${cleanName}.json" non trovato: uso solo le carte standard.`);
+          }
+        } catch (_) {
+          alert(`Errore nel caricamento di "${cleanName}.json": uso solo le carte standard.`);
+        }
+      }
+
+      return { carteIniziali, carte: combinedCards };
     }
 
     function shuffle(arr) {
@@ -752,11 +756,10 @@
           return;
         }
 
-        const deckConfig = await loadDeckJson(latestRoom.mazzoNome);
-        const carteIniziali = Number(deckConfig.impostazioniDefault?.carteIniziali) || 7;
+        const { carteIniziali, carte } = await loadCombinedDeck(latestRoom.mazzoNome);
         let mazzo = [];
 
-        (deckConfig.carte || []).forEach((c, idx) => {
+        carte.forEach((c, idx) => {
           const qty = Math.max(1, Number(c.quantita) || 1);
           for (let k = 0; k < qty; k++) {
             mazzo.push({
@@ -772,7 +775,7 @@
         });
 
         if (mazzo.length === 0) {
-          statusEl.textContent = "Il mazzo selezionato non contiene carte.";
+          statusEl.textContent = "Il mazzo non contiene carte.";
           return;
         }
 
@@ -951,7 +954,10 @@
       if (roomData.stato === "lobby") {
         showScreen("lobby-screen");
         document.getElementById("lobby-code").textContent = currentRoom;
-        document.getElementById("lobby-deck").textContent = roomData.mazzoNome || "default";
+        const deckLabel = roomData.mazzoNome && roomData.mazzoNome !== "standard"
+          ? `standard + ${roomData.mazzoNome}`
+          : "standard";
+        document.getElementById("lobby-deck").textContent = deckLabel;
 
         const ordine = getValidPlayerOrder(roomData);
         const list = document.getElementById("lobby-players");
