@@ -72,6 +72,7 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary { background: var(--panel-light); color: var(--text); }
     button.danger { background: var(--rosso); color: #fff; }
+    button.mini { width: auto; padding: 7px 11px; font-size: 0.78rem; border-radius: 9px; }
 
     /* Griglia Avatar */
     .avatar-grid {
@@ -108,11 +109,19 @@
 
     /* Area Gioco */
     #game-screen { padding: 10px; justify-content: space-between; height: 100dvh; overflow: hidden; }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
     .opponents-bar {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 6px;
+      flex: 1;
+      padding-bottom: 2px;
     }
     .opp-chip {
       flex: 0 0 auto;
@@ -145,14 +154,35 @@
       flex: 1;
       min-height: 0;
     }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      align-items: center;
+    }
     .status-pill {
       background: var(--panel);
-      padding: 6px 14px;
+      padding: 6px 12px;
       border-radius: 99px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+    .timer-pill {
+      background: #172a46;
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .timer-pill.urgent {
+      background: #450a0a;
+      border-color: var(--rosso);
+      color: #fca5a5;
     }
     .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 2px solid #fff; }
     .piles { display: flex; gap: 18px; align-items: center; }
@@ -233,7 +263,7 @@
 
     /* Mano giocatore */
     .hand-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .uno-btn { width: auto; padding: 8px 16px; border-radius: 99px; background: #f97316; color: #fff; font-size: 0.85rem; }
+    .due-btn { width: auto; padding: 8px 16px; border-radius: 99px; background: #f97316; color: #fff; font-size: 0.85rem; }
     .hand-scroll {
       display: flex;
       gap: 10px;
@@ -255,6 +285,7 @@
     .modal-box { background: var(--panel); border-radius: 18px; padding: 20px; width: 100%; max-width: 360px; }
     .color-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .color-btn { height: 56px; border-radius: 12px; font-weight: 800; color: #fff; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
   </style>
 </head>
 <body>
@@ -262,9 +293,9 @@
   <!-- SCHERMATA 1: ACCESSO -->
   <section id="login-screen" class="screen active">
     <div class="card-box">
-      <h2>Entra in partita</h2>
+      <h2>DUE — Entra in partita</h2>
       <label for="nickname">Nickname</label>
-      <input id="nickname" type="text" maxlength="16" placeholder="Es. Zio A." />
+      <input id="nickname" type="text" maxlength="16" placeholder="Es. Marco" />
 
       <label>Scegli immagine profilo</label>
       <div id="avatar-grid" class="avatar-grid"></div>
@@ -283,25 +314,32 @@
   <!-- SCHERMATA 2: LOBBY -->
   <section id="lobby-screen" class="screen">
     <div class="card-box">
-      <h2>Stanza: <span id="lobby-code" style="color:var(--accent);"></span></h2>
+      <h2>DUE • Stanza: <span id="lobby-code" style="color:var(--accent);"></span></h2>
       <p style="color:var(--muted); font-size:0.85rem; margin-top:0;">
         Mazzo selezionato: <strong id="lobby-deck" style="color:var(--text);">default</strong>
       </p>
       <div id="lobby-players"></div>
-      <button id="start-btn" style="margin-top:10px;">Avvia Partita</button>
-      <button id="leave-btn" class="secondary" style="margin-top:8px;">Esci</button>
+      <p id="lobby-status" style="color:var(--muted); font-size:0.84rem; margin:8px 0 4px;"></p>
+      <button id="start-btn" style="margin-top:8px;">Avvia Partita</button>
+      <button id="leave-lobby-btn" class="danger" style="margin-top:8px;">Esci dalla stanza</button>
     </div>
   </section>
 
   <!-- SCHERMATA 3: TAVOLO DI GIOCO -->
   <section id="game-screen" class="screen">
-    <div id="opponents-bar" class="opponents-bar"></div>
+    <div class="top-bar">
+      <div id="opponents-bar" class="opponents-bar"></div>
+      <button id="leave-game-btn" class="danger mini">Esci</button>
+    </div>
 
     <div class="table-area">
-      <div class="status-pill">
-        <span id="turn-label">Turno...</span>
-        <span>• Colore: <span id="active-color-dot" class="color-dot"></span></span>
-        <span id="dir-label">↻</span>
+      <div class="status-row">
+        <div class="status-pill">
+          <span id="turn-label">Turno...</span>
+          <span>• Colore: <span id="active-color-dot" class="color-dot"></span></span>
+          <span id="dir-label">↻</span>
+        </div>
+        <div id="turn-timer" class="timer-pill">01:00</div>
       </div>
 
       <div class="piles">
@@ -320,12 +358,26 @@
         <span style="font-size:0.85rem; color:var(--muted);">Le tue carte (<span id="my-count">0</span>)</span>
         <div style="display:flex; gap:6px;">
           <button id="pass-btn" class="secondary" style="width:auto; padding:8px 12px; font-size:0.8rem; display:none;">Passa</button>
-          <button id="uno-btn" class="uno-btn">UNO!</button>
+          <button id="due-btn" class="due-btn">DUE!</button>
         </div>
       </div>
       <div id="my-hand" class="hand-scroll"></div>
     </div>
   </section>
+
+  <!-- MODALE SEI ANCORA QUI? -->
+  <div id="afk-modal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <h3>Sei ancora qui?</h3>
+      <p style="color:var(--muted); font-size:0.9rem; margin:0 0 8px;">
+        Il minuto del tuo turno è scaduto. Se non rispondi entro <strong id="afk-countdown" style="color:#fca5a5;">15</strong>s verrai rimosso dalla stanza.
+      </p>
+      <div class="modal-actions">
+        <button id="afk-yes-btn">Sì</button>
+        <button id="afk-leave-btn" class="danger">Esci</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODALE SCELTA COLORE -->
   <div id="color-modal" class="modal-backdrop">
@@ -358,7 +410,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, get, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const app = initializeApp({
       databaseURL: "https://drow-family-default-rtdb.firebaseio.com"
@@ -366,6 +418,8 @@
     const db = getDatabase(app);
 
     const COLORS = ["rosso", "blu", "verde", "giallo"];
+    const TURN_LIMIT_MS = 60 * 1000;
+    const AFK_GRACE_MS = 15 * 1000;
 
     const FALLBACK_DECK = {
       impostazioniDefault: { carteIniziali: 7, penalitaUno: 2 },
@@ -389,8 +443,8 @@
       ]
     };
 
-    let myId = localStorage.getItem("drow_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
-    localStorage.setItem("drow_player_id", myId);
+    let myId = localStorage.getItem("due_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("due_player_id", myId);
 
     let selectedAvatar = "immages/1.png";
     let currentRoom = null;
@@ -399,7 +453,10 @@
     let hasDrawnThisTurn = false;
     let extraDiscardRemaining = 0;
 
-    // Adatta la dimensione del testo in base alla lunghezza per evitare che esca dalla carta
+    let afkPromptShownForTurn = null;
+    let afkPromptStartMs = null;
+    let afkKickTriggeredForTurn = null;
+
     function fitTextSize(el, text, maxPx, minPx, longThreshold) {
       const len = (text || "").length;
       if (len <= longThreshold) {
@@ -444,7 +501,6 @@
       return parts.join(" • ");
     }
 
-    // Popola avatar da immages/1..30 (.png e .jpg)
     const avatarGrid = document.getElementById("avatar-grid");
     for (let i = 1; i <= 30; i++) {
       ["png", "jpg"].forEach(ext => {
@@ -496,6 +552,7 @@
           direzione: 1,
           coloreAttivo: "rosso",
           turnoIndice: 0,
+          turnoIniziatoAt: Date.now(),
           saltati: [],
           ordineGiocatori: [myId],
           giocatori: {
@@ -503,7 +560,7 @@
           }
         });
       } else {
-        const data = snap.val();
+        const data = snap.val() || {};
         const ordine = Array.isArray(data.ordineGiocatori) ? [...data.ordineGiocatori] : [];
         if (!ordine.includes(myId)) ordine.push(myId);
 
@@ -527,11 +584,95 @@
       if (unsubscribeRoom) unsubscribeRoom();
       const roomRef = ref(db, `partite/${code}`);
       unsubscribeRoom = onValue(roomRef, (snap) => {
-        if (!snap.exists()) return;
+        if (!snap.exists()) {
+          roomData = null;
+          showScreen("login-screen");
+          return;
+        }
         roomData = snap.val();
         render();
       });
     }
+
+    async function leaveCurrentRoom(reasonMsg = "") {
+      const roomToLeave = currentRoom;
+      const pidToLeave = myId;
+
+      hasDrawnThisTurn = false;
+      extraDiscardRemaining = 0;
+      afkPromptShownForTurn = null;
+      afkPromptStartMs = null;
+      afkKickTriggeredForTurn = null;
+
+      document.getElementById("afk-modal").classList.remove("open");
+      document.getElementById("win-modal").classList.remove("open");
+
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+
+      if (roomToLeave) {
+        try {
+          const snap = await get(ref(db, `partite/${roomToLeave}`));
+          if (snap.exists()) {
+            const data = snap.val() || {};
+            const giocatori = { ...(data.giocatori || {}) };
+            const leavingIdx = getValidPlayerOrder(data).indexOf(pidToLeave);
+            delete giocatori[pidToLeave];
+
+            const nuovaOrdine = getValidPlayerOrder({ ...data, giocatori });
+            if (nuovaOrdine.length === 0) {
+              await remove(ref(db, `partite/${roomToLeave}`));
+            } else {
+              let nuovoTurno = data.turnoIndice || 0;
+              if (leavingIdx !== -1 && leavingIdx < nuovoTurno) {
+                nuovoTurno = Math.max(0, nuovoTurno - 1);
+              }
+              nuovoTurno = nuovoTurno % nuovaOrdine.length;
+
+              const updates = {
+                giocatori,
+                ordineGiocatori: nuovaOrdine,
+                turnoIndice: nuovoTurno,
+                turnoIniziatoAt: Date.now()
+              };
+
+              if (nuovaOrdine.length === 1 && data.stato === "in_corso") {
+                updates.stato = "finita";
+                updates.vincitore = nuovaOrdine[0];
+              }
+
+              await remove(ref(db, `partite/${roomToLeave}/giocatori/${pidToLeave}`));
+              await update(ref(db, `partite/${roomToLeave}`), updates);
+            }
+          }
+        } catch (_) {}
+      }
+
+      currentRoom = null;
+      roomData = null;
+      showScreen("login-screen");
+      if (reasonMsg) {
+        document.getElementById("login-msg").textContent = reasonMsg;
+      }
+    }
+
+    document.getElementById("leave-lobby-btn").onclick = () => leaveCurrentRoom();
+    document.getElementById("leave-game-btn").onclick = () => leaveCurrentRoom();
+    document.getElementById("afk-leave-btn").onclick = () => leaveCurrentRoom("Sei uscito dalla stanza per inattività.");
+
+    document.getElementById("afk-yes-btn").onclick = async () => {
+      document.getElementById("afk-modal").classList.remove("open");
+      afkPromptShownForTurn = null;
+      afkPromptStartMs = null;
+      afkKickTriggeredForTurn = null;
+      if (currentRoom) {
+        await update(ref(db, `partite/${currentRoom}`), {
+          turnoIniziatoAt: Date.now()
+        });
+      }
+    };
 
     async function loadDeckJson(name) {
       if (!name || name === "default") {
@@ -558,63 +699,136 @@
       return a;
     }
 
-    document.getElementById("start-btn").onclick = async () => {
-      if (!roomData) return;
-      const ordine = roomData.ordineGiocatori || [];
-      if (ordine.length < 2) {
-        alert("Servono almeno 2 giocatori per iniziare!");
-        return;
-      }
+    function getValidPlayerOrder(data) {
+      const giocatori = data?.giocatori || {};
+      const rawOrder = Array.isArray(data?.ordineGiocatori) ? data.ordineGiocatori : [];
+      const seen = new Set();
+      const valid = [];
 
-      const deckConfig = await loadDeckJson(roomData.mazzoNome);
-      const carteIniziali = deckConfig.impostazioniDefault?.carteIniziali || 7;
-      let mazzo = [];
-
-      (deckConfig.carte || []).forEach((c, idx) => {
-        const qty = c.quantita || 1;
-        for (let k = 0; k < qty; k++) {
-          mazzo.push({
-            uid: `${c.id || idx}_${k}_${Math.random().toString(36).slice(2, 6)}`,
-            nome: c.nome || c.valore,
-            colore: (c.colore || "jolly").toLowerCase(),
-            valore: String(c.valore ?? ""),
-            effetto: c.effetto || "nessuno",
-            testoEffetto: c.testoEffetto || c.descrizione || "",
-            immagine: c.immagine || null
-          });
+      rawOrder.forEach(pid => {
+        if (giocatori[pid] && !seen.has(pid)) {
+          seen.add(pid);
+          valid.push(pid);
         }
       });
 
-      mazzo = shuffle(mazzo);
-      const giocatoriAggiornati = { ...roomData.giocatori };
-
-      ordine.forEach(pid => {
-        giocatoriAggiornati[pid].mano = mazzo.splice(0, carteIniziali);
-        giocatoriAggiornati[pid].dettoUno = false;
+      Object.keys(giocatori).forEach(pid => {
+        if (!seen.has(pid)) {
+          seen.add(pid);
+          valid.push(pid);
+        }
       });
 
-      let primaCarta = mazzo.shift();
-      while (primaCarta && primaCarta.colore === "jolly" && mazzo.length > 0) {
-        mazzo.push(primaCarta);
-        primaCarta = mazzo.shift();
+      return valid;
+    }
+
+    const startBtn = document.getElementById("start-btn");
+    startBtn.onclick = async () => {
+      const statusEl = document.getElementById("lobby-status");
+      statusEl.textContent = "";
+      if (!currentRoom) return;
+
+      startBtn.disabled = true;
+      const originalText = startBtn.textContent;
+      startBtn.textContent = "Avvio in corso...";
+
+      try {
+        const snap = await get(ref(db, `partite/${currentRoom}`));
+        const latestRoom = snap.exists() ? snap.val() : roomData;
+        if (!latestRoom) {
+          statusEl.textContent = "Errore: stanza non trovata.";
+          return;
+        }
+
+        const ordine = getValidPlayerOrder(latestRoom);
+        if (ordine.length < 2) {
+          statusEl.textContent = "Servono almeno 2 giocatori per iniziare la partita.";
+          return;
+        }
+
+        const deckConfig = await loadDeckJson(latestRoom.mazzoNome);
+        const carteIniziali = Number(deckConfig.impostazioniDefault?.carteIniziali) || 7;
+        let mazzo = [];
+
+        (deckConfig.carte || []).forEach((c, idx) => {
+          const qty = Math.max(1, Number(c.quantita) || 1);
+          for (let k = 0; k < qty; k++) {
+            mazzo.push({
+              uid: `${c.id || idx}_${k}_${Math.random().toString(36).slice(2, 6)}`,
+              nome: c.nome || c.valore || "Carta",
+              colore: (c.colore || "jolly").toLowerCase(),
+              valore: String(c.valore ?? ""),
+              effetto: c.effetto || "nessuno",
+              testoEffetto: c.testoEffetto || c.descrizione || "",
+              immagine: c.immagine || null
+            });
+          }
+        });
+
+        if (mazzo.length === 0) {
+          statusEl.textContent = "Il mazzo selezionato non contiene carte.";
+          return;
+        }
+
+        mazzo = shuffle(mazzo);
+        const giocatoriAggiornati = {};
+
+        ordine.forEach(pid => {
+          const existing = latestRoom.giocatori?.[pid] || { nickname: "Giocatore", avatar: "immages/1.png" };
+          giocatoriAggiornati[pid] = {
+            ...existing,
+            mano: mazzo.splice(0, carteIniziali),
+            dettoUno: false
+          };
+        });
+
+        let primaCarta = mazzo.shift();
+        if (!primaCarta) {
+          primaCarta = {
+            uid: "start_fallback",
+            nome: "1 Rosso",
+            colore: "rosso",
+            valore: "1",
+            effetto: "nessuno",
+            testoEffetto: "",
+            immagine: null
+          };
+        }
+
+        const guard = [];
+        while (primaCarta.colore === "jolly" && mazzo.length > 0) {
+          guard.push(primaCarta);
+          primaCarta = mazzo.shift();
+        }
+        if (guard.length > 0) {
+          mazzo.push(...guard);
+        }
+
+        hasDrawnThisTurn = false;
+        extraDiscardRemaining = 0;
+        afkPromptShownForTurn = null;
+        afkPromptStartMs = null;
+        afkKickTriggeredForTurn = null;
+
+        await update(ref(db, `partite/${currentRoom}`), {
+          stato: "in_corso",
+          direzione: 1,
+          turnoIndice: 0,
+          turnoIniziatoAt: Date.now(),
+          saltati: [],
+          ordineGiocatori: ordine,
+          coloreAttivo: COLORS.includes(primaCarta.colore) ? primaCarta.colore : "rosso",
+          mazzoPesca: mazzo,
+          pilaScarti: [primaCarta],
+          giocatori: giocatoriAggiornati,
+          vincitore: null
+        });
+      } catch (err) {
+        statusEl.textContent = "Impossibile avviare la partita: controlla connessione o regole Firebase.";
+      } finally {
+        startBtn.disabled = false;
+        startBtn.textContent = originalText;
       }
-
-      await update(ref(db, `partite/${currentRoom}`), {
-        stato: "in_corso",
-        direzione: 1,
-        turnoIndice: 0,
-        saltati: [],
-        coloreAttivo: primaCarta.colore === "jolly" ? "rosso" : primaCarta.colore,
-        mazzoPesca: mazzo,
-        pilaScarti: [primaCarta],
-        giocatori: giocatoriAggiornati,
-        vincitore: null
-      });
-    };
-
-    document.getElementById("leave-btn").onclick = () => {
-      if (unsubscribeRoom) unsubscribeRoom();
-      showScreen("login-screen");
     };
 
     function createCardElement(card, clickable = false, playable = false) {
@@ -660,6 +874,59 @@
       return card.colore === "jolly" || card.colore === activeColor || card.valore === topCard.valore;
     }
 
+    function formatSeconds(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function updateTimerUI() {
+      const timerEl = document.getElementById("turn-timer");
+      const afkModal = document.getElementById("afk-modal");
+
+      if (!roomData || roomData.stato !== "in_corso") {
+        timerEl.textContent = "01:00";
+        timerEl.classList.remove("urgent");
+        afkModal.classList.remove("open");
+        return;
+      }
+
+      const ordine = getValidPlayerOrder(roomData);
+      if (ordine.length === 0) return;
+
+      const safeTurnIdx = (roomData.turnoIndice || 0) % ordine.length;
+      const activePid = ordine[safeTurnIdx];
+      const startedAt = roomData.turnoIniziatoAt || Date.now();
+      const elapsed = Date.now() - startedAt;
+      const remainingSec = Math.max(0, (TURN_LIMIT_MS - elapsed) / 1000);
+
+      timerEl.textContent = formatSeconds(remainingSec);
+      timerEl.classList.toggle("urgent", remainingSec <= 15);
+
+      const turnKey = `${safeTurnIdx}_${activePid}_${startedAt}`;
+
+      if (activePid === myId && remainingSec <= 0) {
+        if (afkPromptShownForTurn !== turnKey) {
+          afkPromptShownForTurn = turnKey;
+          afkPromptStartMs = Date.now();
+        }
+        const graceElapsed = Date.now() - afkPromptStartMs;
+        const graceLeftSec = Math.max(0, Math.ceil((AFK_GRACE_MS - graceElapsed) / 1000));
+        document.getElementById("afk-countdown").textContent = String(graceLeftSec);
+        afkModal.classList.add("open");
+
+        if (graceElapsed >= AFK_GRACE_MS && afkKickTriggeredForTurn !== turnKey) {
+          afkKickTriggeredForTurn = turnKey;
+          leaveCurrentRoom("Sei stato rimosso dalla stanza perché non hai risposto entro 1 minuto.");
+        }
+      } else {
+        afkModal.classList.remove("open");
+      }
+    }
+
+    setInterval(updateTimerUI, 500);
+
     function render() {
       const winModal = document.getElementById("win-modal");
       if (!roomData) {
@@ -680,23 +947,32 @@
         document.getElementById("lobby-code").textContent = currentRoom;
         document.getElementById("lobby-deck").textContent = roomData.mazzoNome || "default";
 
+        const ordine = getValidPlayerOrder(roomData);
         const list = document.getElementById("lobby-players");
         list.innerHTML = "";
-        (roomData.ordineGiocatori || []).forEach(pid => {
+        ordine.forEach(pid => {
           const p = roomData.giocatori?.[pid];
           if (!p) return;
           const row = document.createElement("div");
           row.className = "player-row";
-          row.innerHTML = `<img src="${p.avatar}" onerror="this.style.visibility='hidden'"><strong>${p.nickname}</strong>`;
+          row.innerHTML = `<img src="${p.avatar}" onerror="this.style.visibility='hidden'"><strong>${p.nickname}${pid === myId ? " (Tu)" : ""}</strong>`;
           list.appendChild(row);
         });
+
+        const statusEl = document.getElementById("lobby-status");
+        if (ordine.length < 2) {
+          statusEl.textContent = "In attesa di almeno 2 giocatori nella stanza...";
+        } else if (!statusEl.textContent.startsWith("Impossibile") && !statusEl.textContent.startsWith("Errore")) {
+          statusEl.textContent = `Pronti in ${ordine.length} giocatori.`;
+        }
         return;
       }
 
       showScreen("game-screen");
 
-      const ordine = roomData.ordineGiocatori || [];
-      const activePid = ordine[roomData.turnoIndice || 0];
+      const ordine = getValidPlayerOrder(roomData);
+      const safeTurnIdx = ordine.length > 0 ? ((roomData.turnoIndice || 0) % ordine.length) : 0;
+      const activePid = ordine[safeTurnIdx];
       const isMyTurn = activePid === myId;
       const topCard = (roomData.pilaScarti || []).slice(-1)[0];
       const saltati = Array.isArray(roomData.saltati) ? roomData.saltati : [];
@@ -714,10 +990,10 @@
           <img src="${p.avatar}" onerror="this.style.visibility='hidden'">
           <span>${p.nickname}${pid === myId ? " (Tu)" : ""}${isSkipped ? " ⏸" : ""}</span>
           <span class="badge">${count}</span>
-          ${count === 1 && !p.dettoUno && pid !== myId ? '<span class="badge" style="background:var(--rosso);cursor:pointer;">!</span>' : ""}
+          ${count === 2 && !p.dettoUno && pid !== myId ? '<span class="badge" style="background:var(--rosso);cursor:pointer;">!</span>' : ""}
         `;
-        if (count === 1 && !p.dettoUno && pid !== myId) {
-          chip.onclick = () => catchUno(pid);
+        if (count === 2 && !p.dettoUno && pid !== myId) {
+          chip.onclick = () => catchDue(pid);
         }
         oppBar.appendChild(chip);
       });
@@ -751,6 +1027,8 @@
         }
         handEl.appendChild(cardEl);
       });
+
+      updateTimerUI();
     }
 
     function drawFromPile(state, count) {
@@ -769,11 +1047,12 @@
     }
 
     function advanceTurn(state, extraSteps = 1) {
-      const ordine = state.ordineGiocatori || [];
+      const ordine = getValidPlayerOrder(state);
       if (ordine.length === 0) return;
+      state.ordineGiocatori = ordine;
       state.saltati = Array.isArray(state.saltati) ? [...state.saltati] : [];
 
-      let idx = state.turnoIndice || 0;
+      let idx = (state.turnoIndice || 0) % ordine.length;
       const dir = state.direzione || 1;
       let stepsLeft = Math.max(1, extraSteps);
 
@@ -788,6 +1067,7 @@
         }
       }
       state.turnoIndice = idx;
+      state.turnoIniziatoAt = Date.now();
     }
 
     function askColor() {
@@ -810,7 +1090,7 @@
         const list = document.getElementById("target-list");
         list.innerHTML = "";
 
-        (roomData.ordineGiocatori || []).forEach(pid => {
+        getValidPlayerOrder(roomData).forEach(pid => {
           if (pid === myId) return;
           const p = roomData.giocatori?.[pid];
           const btn = document.createElement("button");
@@ -832,7 +1112,8 @@
       state.pilaScarti = state.pilaScarti || [];
       state.saltati = Array.isArray(state.saltati) ? state.saltati : [];
 
-      const ordine = state.ordineGiocatori;
+      const ordine = getValidPlayerOrder(state);
+      state.ordineGiocatori = ordine;
       const myHand = state.giocatori[myId].mano || [];
       const [played] = myHand.splice(cardIndex, 1);
       state.pilaScarti.push(played);
@@ -959,10 +1240,11 @@
 
     document.getElementById("draw-pile").onclick = async () => {
       if (!roomData || roomData.stato !== "in_corso") return;
-      const ordine = roomData.ordineGiocatori || [];
-      if (ordine[roomData.turnoIndice || 0] !== myId || hasDrawnThisTurn) return;
+      const ordine = getValidPlayerOrder(roomData);
+      if (ordine[(roomData.turnoIndice || 0) % ordine.length] !== myId || hasDrawnThisTurn) return;
 
       const state = structuredClone(roomData);
+      state.ordineGiocatori = ordine;
       state.mazzoPesca = state.mazzoPesca || [];
       state.pilaScarti = state.pilaScarti || [];
 
@@ -992,12 +1274,12 @@
       await update(ref(db, `partite/${currentRoom}`), state);
     };
 
-    document.getElementById("uno-btn").onclick = async () => {
+    document.getElementById("due-btn").onclick = async () => {
       if (!roomData) return;
       await update(ref(db, `partite/${currentRoom}/giocatori/${myId}`), { dettoUno: true });
     };
 
-    async function catchUno(targetPid) {
+    async function catchDue(targetPid) {
       const state = structuredClone(roomData);
       state.mazzoPesca = state.mazzoPesca || [];
       state.pilaScarti = state.pilaScarti || [];
@@ -1011,6 +1293,9 @@
       document.getElementById("win-modal").classList.remove("open");
       hasDrawnThisTurn = false;
       extraDiscardRemaining = 0;
+      afkPromptShownForTurn = null;
+      afkPromptStartMs = null;
+      afkKickTriggeredForTurn = null;
       if (roomData) {
         roomData.stato = "lobby";
         roomData.vincitore = null;
@@ -1019,7 +1304,8 @@
       if (currentRoom) {
         await update(ref(db, `partite/${currentRoom}`), {
           stato: "lobby",
-          vincitore: null
+          vincitore: null,
+          turnoIniziatoAt: Date.now()
         });
       }
     };
