@@ -457,6 +457,12 @@
     let afkPromptStartMs = null;
     let afkKickTriggeredForTurn = null;
 
+    function normalizeHand(rawHand) {
+      if (Array.isArray(rawHand)) return rawHand.filter(Boolean);
+      if (rawHand && typeof rawHand === "object") return Object.values(rawHand).filter(Boolean);
+      return [];
+    }
+
     function fitTextSize(el, text, maxPx, minPx, longThreshold) {
       const len = (text || "").length;
       if (len <= longThreshold) {
@@ -568,8 +574,8 @@
           [`giocatori/${myId}`]: {
             nickname: nick,
             avatar: selectedAvatar,
-            mano: data.giocatori?.[myId]?.mano || [],
-            dettoUno: false
+            mano: normalizeHand(data.giocatori?.[myId]?.mano),
+            dettoUno: Boolean(data.giocatori?.[myId]?.dettoUno)
           },
           ordineGiocatori: ordine
         };
@@ -982,7 +988,8 @@
       ordine.forEach(pid => {
         const p = roomData.giocatori?.[pid];
         if (!p) return;
-        const count = (p.mano || []).length;
+        const hand = normalizeHand(p.mano);
+        const count = hand.length;
         const isSkipped = saltati.includes(pid);
         const chip = document.createElement("div");
         chip.className = "opp-chip" + (pid === activePid ? " turn" : "");
@@ -1010,7 +1017,7 @@
       discardSlot.innerHTML = "";
       if (topCard) discardSlot.appendChild(createCardElement(topCard, false));
 
-      const myHand = roomData.giocatori?.[myId]?.mano || [];
+      const myHand = normalizeHand(roomData.giocatori?.[myId]?.mano);
       document.getElementById("my-count").textContent = myHand.length;
       document.getElementById("pass-btn").style.display = (isMyTurn && (hasDrawnThisTurn || extraDiscardRemaining > 0)) ? "inline-block" : "none";
       document.getElementById("action-hint").textContent = extraDiscardRemaining > 0
@@ -1095,7 +1102,7 @@
           const p = roomData.giocatori?.[pid];
           const btn = document.createElement("button");
           btn.className = "secondary";
-          btn.textContent = `${p.nickname} (${(p.mano || []).length} carte)`;
+          btn.textContent = `${p.nickname} (${normalizeHand(p.mano).length} carte)`;
           btn.onclick = () => {
             modal.classList.remove("open");
             resolve(pid);
@@ -1108,13 +1115,17 @@
 
     async function playCard(cardIndex) {
       const state = structuredClone(roomData);
-      state.mazzoPesca = state.mazzoPesca || [];
-      state.pilaScarti = state.pilaScarti || [];
-      state.saltati = Array.isArray(state.saltati) ? state.saltati : [];
+      state.mazzoPesca = normalizeHand(state.mazzoPesca);
+      state.pilaScarti = normalizeHand(state.pilaScarti);
+      state.saltati = Array.isArray(state.saltati) ? [...state.saltati] : [];
 
       const ordine = getValidPlayerOrder(state);
       state.ordineGiocatori = ordine;
-      const myHand = state.giocatori[myId].mano || [];
+      ordine.forEach(pid => {
+        state.giocatori[pid].mano = normalizeHand(state.giocatori[pid].mano);
+      });
+
+      const myHand = state.giocatori[myId].mano;
       const [played] = myHand.splice(cardIndex, 1);
       state.pilaScarti.push(played);
 
@@ -1168,25 +1179,25 @@
           state.coloreAttivo = COLORS[Math.floor(Math.random() * COLORS.length)];
         } else if (token === "scambia-mano") {
           const targetId = await askTarget("Con chi scambi la mano?");
-          const temp = state.giocatori[myId].mano || [];
-          state.giocatori[myId].mano = state.giocatori[targetId].mano || [];
+          const temp = state.giocatori[myId].mano;
+          state.giocatori[myId].mano = state.giocatori[targetId].mano;
           state.giocatori[targetId].mano = temp;
         } else if (token === "scambia-casuale") {
           const others = ordine.filter(pid => pid !== myId);
           if (others.length > 0) {
             const targetId = others[Math.floor(Math.random() * others.length)];
-            const temp = state.giocatori[myId].mano || [];
-            state.giocatori[myId].mano = state.giocatori[targetId].mano || [];
+            const temp = state.giocatori[myId].mano;
+            state.giocatori[myId].mano = state.giocatori[targetId].mano;
             state.giocatori[targetId].mano = temp;
           }
         } else if (token === "sostituisci-mano") {
-          const currentHand = state.giocatori[myId].mano || [];
+          const currentHand = state.giocatori[myId].mano;
           const countToReplace = currentHand.length;
           state.pilaScarti.push(...currentHand);
           state.giocatori[myId].mano = drawFromPile(state, countToReplace);
         } else if (/^scarta-casuale-(\d+)$/i.test(token)) {
           const n = parseInt(token.match(/\d+/)[0], 10);
-          const hand = state.giocatori[myId].mano || [];
+          const hand = state.giocatori[myId].mano;
           const toDiscard = Math.min(n, hand.length);
           for (let i = 0; i < toDiscard; i++) {
             const randIdx = Math.floor(Math.random() * hand.length);
@@ -1196,37 +1207,37 @@
         } else if (/^\+\+(\d+)$/.test(token)) {
           const n = parseInt(token.slice(2), 10);
           const targetId = await askTarget(`A chi fai pescare +${n} carte?`);
-          state.giocatori[targetId].mano = (state.giocatori[targetId].mano || []).concat(drawFromPile(state, n));
+          state.giocatori[targetId].mano = state.giocatori[targetId].mano.concat(drawFromPile(state, n));
         } else if (/^\+(\d+)$/.test(token)) {
           const n = parseInt(token.slice(1), 10);
           const nextIdx = (((state.turnoIndice + state.direzione) % ordine.length) + ordine.length) % ordine.length;
           const nextPid = ordine[nextIdx];
-          state.giocatori[nextPid].mano = (state.giocatori[nextPid].mano || []).concat(drawFromPile(state, n));
+          state.giocatori[nextPid].mano = state.giocatori[nextPid].mano.concat(drawFromPile(state, n));
         } else if (/^all\+(\d+)$/.test(token)) {
           const n = parseInt(token.split("+")[1], 10);
           ordine.forEach(pid => {
             if (pid !== myId) {
-              state.giocatori[pid].mano = (state.giocatori[pid].mano || []).concat(drawFromPile(state, n));
+              state.giocatori[pid].mano = state.giocatori[pid].mano.concat(drawFromPile(state, n));
             }
           });
         } else if (/^-([a-z]+)-all$/i.test(token)) {
           const col = token.match(/^-([a-z]+)-all$/i)[1].toLowerCase();
           const restanti = [];
-          (state.giocatori[myId].mano || []).forEach(c => {
+          state.giocatori[myId].mano.forEach(c => {
             if (c.colore === col) state.pilaScarti.push(c);
             else restanti.push(c);
           });
           state.giocatori[myId].mano = restanti;
         } else if (/^-(\d+)$/.test(token)) {
           const n = parseInt(token.slice(1), 10);
-          if ((state.giocatori[myId].mano || []).length > 0 && n > 0) {
+          if (state.giocatori[myId].mano.length > 0 && n > 0) {
             extraDiscardRemaining = n;
             skipTurnAdvance = true;
           }
         }
       }
 
-      if ((state.giocatori[myId].mano || []).length === 0) {
+      if (state.giocatori[myId].mano.length === 0) {
         state.stato = "finita";
         state.vincitore = myId;
         extraDiscardRemaining = 0;
@@ -1245,12 +1256,13 @@
 
       const state = structuredClone(roomData);
       state.ordineGiocatori = ordine;
-      state.mazzoPesca = state.mazzoPesca || [];
-      state.pilaScarti = state.pilaScarti || [];
+      state.mazzoPesca = normalizeHand(state.mazzoPesca);
+      state.pilaScarti = normalizeHand(state.pilaScarti);
+      state.giocatori[myId].mano = normalizeHand(state.giocatori[myId].mano);
 
       const pescate = drawFromPile(state, 1);
       if (pescate.length > 0) {
-        state.giocatori[myId].mano = (state.giocatori[myId].mano || []).concat(pescate);
+        state.giocatori[myId].mano = state.giocatori[myId].mano.concat(pescate);
         state.giocatori[myId].dettoUno = false;
       }
 
@@ -1281,10 +1293,11 @@
 
     async function catchDue(targetPid) {
       const state = structuredClone(roomData);
-      state.mazzoPesca = state.mazzoPesca || [];
-      state.pilaScarti = state.pilaScarti || [];
+      state.mazzoPesca = normalizeHand(state.mazzoPesca);
+      state.pilaScarti = normalizeHand(state.pilaScarti);
+      state.giocatori[targetPid].mano = normalizeHand(state.giocatori[targetPid].mano);
       const pescate = drawFromPile(state, 2);
-      state.giocatori[targetPid].mano = (state.giocatori[targetPid].mano || []).concat(pescate);
+      state.giocatori[targetPid].mano = state.giocatori[targetPid].mano.concat(pescate);
       state.giocatori[targetPid].dettoUno = true;
       await update(ref(db, `partite/${currentRoom}`), state);
     }
