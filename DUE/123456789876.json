@@ -2,7 +2,7 @@
   "versione": "1.1",
   "impostazioniDefault": {
     "carteIniziali": 7,
-    "penalitaUno": 2
+    "penalitaUno": 35
   },
   "carte": [
     {
