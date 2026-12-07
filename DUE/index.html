@@ -406,6 +406,7 @@
     const COLORS = ["rosso", "blu", "verde", "giallo"];
     const TURN_LIMIT_MS = 60 * 1000;
     const AFK_GRACE_MS = 15 * 1000;
+    const DEFAULT_MAZZO_CARTE = 100;
 
     const FALLBACK_DECK = {
       impostazioniDefault: { carteIniziali: 7, penalitaUno: 2 },
@@ -674,11 +675,31 @@
       return FALLBACK_DECK;
     }
 
-    // Unisce sempre le carte standard con eventuali carte personalizzate del JSON indicato
+    function extractExplicitDeckSize(jsonObj) {
+      if (!jsonObj || typeof jsonObj !== "object") return null;
+      const keys = ["carteTotaliMazzo", "numeroCarteMazzo", "totaleCarte", "dimensioneMazzo", "mazzoTotale"];
+      for (const k of keys) {
+        if (jsonObj[k] !== undefined && jsonObj[k] !== null && Number.isFinite(Number(jsonObj[k])) && Number(jsonObj[k]) > 0) {
+          return Math.floor(Number(jsonObj[k]));
+        }
+      }
+      if (jsonObj.impostazioniDefault && typeof jsonObj.impostazioniDefault === "object") {
+        for (const k of keys) {
+          const v = jsonObj.impostazioniDefault[k];
+          if (v !== undefined && v !== null && Number.isFinite(Number(v)) && Number(v) > 0) {
+            return Math.floor(Number(v));
+          }
+        }
+      }
+      return null;
+    }
+
     async function loadCombinedDeck(customName) {
       const standardDeck = await getStandardDeck();
       const carteIniziali = Number(standardDeck.impostazioniDefault?.carteIniziali) || 7;
       const combinedCards = [...(standardDeck.carte || [])];
+
+      let explicitTargetSize = extractExplicitDeckSize(standardDeck);
 
       const cleanName = (customName || "").trim().replace(/\.json$/i, "");
       if (cleanName && cleanName.toLowerCase() !== "default" && cleanName.toLowerCase() !== "standard") {
@@ -689,6 +710,10 @@
             if (Array.isArray(customJson.carte)) {
               combinedCards.push(...customJson.carte);
             }
+            const customSize = extractExplicitDeckSize(customJson);
+            if (customSize !== null) {
+              explicitTargetSize = customSize;
+            }
           } else {
             alert(`File "${cleanName}.json" non trovato: uso solo le carte standard.`);
           }
@@ -697,7 +722,49 @@
         }
       }
 
-      return { carteIniziali, carte: combinedCards };
+      const targetDeckSize = explicitTargetSize !== null ? explicitTargetSize : DEFAULT_MAZZO_CARTE;
+      return { carteIniziali, carte: combinedCards, targetDeckSize };
+    }
+
+    function buildDeckToTargetSize(carte, targetSize) {
+      const basePool = [];
+      carte.forEach((c, idx) => {
+        const qty = Math.max(1, Number(c.quantita) || 1);
+        for (let k = 0; k < qty; k++) {
+          basePool.push({
+            baseId: c.id || idx,
+            nome: c.nome || c.valore || "Carta",
+            colore: (c.colore || "jolly").toLowerCase(),
+            valore: String(c.valore ?? ""),
+            effetto: c.effetto || "nessuno",
+            testoEffetto: c.testoEffetto || c.descrizione || "",
+            immagine: c.immagine || null
+          });
+        }
+      });
+
+      if (basePool.length === 0) return [];
+
+      const result = [];
+      let cycle = 0;
+      while (result.length < targetSize) {
+        const batch = shuffle(basePool);
+        for (let i = 0; i < batch.length && result.length < targetSize; i++) {
+          const item = batch[i];
+          result.push({
+            uid: `${item.baseId}_c${cycle}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            nome: item.nome,
+            colore: item.colore,
+            valore: item.valore,
+            effetto: item.effetto,
+            testoEffetto: item.testoEffetto,
+            immagine: item.immagine
+          });
+        }
+        cycle++;
+      }
+
+      return shuffle(result);
     }
 
     function shuffle(arr) {
@@ -756,30 +823,14 @@
           return;
         }
 
-        const { carteIniziali, carte } = await loadCombinedDeck(latestRoom.mazzoNome);
-        let mazzo = [];
-
-        carte.forEach((c, idx) => {
-          const qty = Math.max(1, Number(c.quantita) || 1);
-          for (let k = 0; k < qty; k++) {
-            mazzo.push({
-              uid: `${c.id || idx}_${k}_${Math.random().toString(36).slice(2, 6)}`,
-              nome: c.nome || c.valore || "Carta",
-              colore: (c.colore || "jolly").toLowerCase(),
-              valore: String(c.valore ?? ""),
-              effetto: c.effetto || "nessuno",
-              testoEffetto: c.testoEffetto || c.descrizione || "",
-              immagine: c.immagine || null
-            });
-          }
-        });
+        const { carteIniziali, carte, targetDeckSize } = await loadCombinedDeck(latestRoom.mazzoNome);
+        let mazzo = buildDeckToTargetSize(carte, targetDeckSize);
 
         if (mazzo.length === 0) {
           statusEl.textContent = "Il mazzo non contiene carte.";
           return;
         }
 
-        mazzo = shuffle(mazzo);
         const giocatoriAggiornati = {};
 
         ordine.forEach(pid => {
