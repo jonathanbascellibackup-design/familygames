@@ -122,19 +122,9 @@
   const testoSottotitolo = "";
   document.getElementById("sottotitolo").textContent = testoSottotitolo;
 
-  // ---- IMMAGINE (supporta png, jpg, jpeg) ----
-  const base = "https://drive.google.com/file/d/1nzfZrI1YzlDtCuV10UH5Hh4Em0gQyQE4/view?usp=drivesdk";
-  const estensioni = ["png", "jpg", "jpeg"];
-  const img = document.getElementById("immagine");
-  let i = 0;
-
-  img.onerror = function () {
-    i++;
-    if (i < estensioni.length) {
-      img.src = base + "." + estensioni[i];
-    }
-  };
-  img.src = base + "." + estensioni[0];
+  // ---- IMMAGINE ----
+  const linkImmagine = "https://drive.google.com/thumbnail?id=1nzfZrI1YzlDtCuV10UH5Hh4Em0gQyQE4&sz=w1000";
+  document.getElementById("immagine").src = linkImmagine;
 </script>
 
 </body>
