@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drow Family</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #05070f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+
+  /* Riquadro bluastro effetto LED */
+  .led-box {
+    display: flex;
+    width: min(94vw, 900px);
+    height: min(70vh, 420px);
+    border: 3px solid #4fc3ff;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #07204a, #0a3a7a 60%, #0b2a5c);
+    box-shadow:
+      0 0 8px #4fc3ff,
+      0 0 22px rgba(79, 195, 255, 0.7),
+      0 0 50px rgba(30, 120, 255, 0.45),
+      inset 0 0 25px rgba(79, 195, 255, 0.35);
+    overflow: hidden;
+  }
+
+  .half {
+    flex: 1 1 50%;
+    min-width: 0;
+    position: relative;
+  }
+
+  /* Metà sinistra: titolo + sottotitolo */
+  .left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6% 8% 0 8%;
+    text-align: center;
+  }
+
+  h1 { overflow-wrap: anywhere; }
+
+  h1 {
+    font-size: clamp(1.8rem, 5vw, 3.4rem);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e6f6ff;
+    text-shadow:
+      0 0 6px #4fc3ff,
+      0 0 16px #4fc3ff,
+      0 0 34px #1e78ff;
+  }
+
+  #sottotitolo {
+    margin-top: 0.5em;
+    padding: 0 8%;
+    font-size: clamp(0.9rem, 2.2vw, 1.4rem);
+    color: #b9e4ff;
+    text-shadow: 0 0 8px rgba(79, 195, 255, 0.8);
+  }
+
+  /* Metà destra: immagine centrata, quasi a filo dei bordi */
+  .right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2%;
+  }
+
+  .right a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .right img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+
+  /* Su schermi stretti restano sempre affiancate (sinistra / destra) */
+  @media (max-width: 560px) {
+    .led-box { height: min(50vh, 320px); }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="led-box">
+    <div class="half left">
+      <h1>drow family</h1>
+      <p id="sottotitolo"></p>
+    </div>
+
+    <div class="half right">
+      <a href="https://games4family/DUE/natale">
+        <img id="immagine" alt="QR Natale">
+      </a>
+    </div>
+  </div>
+
+<script>
+  // ---- SOTTOTITOLO ----
+  // Scrivi qui il testo del sottotitolo
+  const testoSottotitolo = "";
+  document.getElementById("sottotitolo").textContent = testoSottotitolo;
+
+  // ---- IMMAGINE (supporta png, jpg, jpeg) ----
+  const base = "https://games4family/DUE/natale/qr1";
+  const estensioni = ["png", "jpg", "jpeg"];
+  const img = document.getElementById("immagine");
+  let i = 0;
+
+  img.onerror = function () {
+    i++;
+    if (i < estensioni.length) {
+      img.src = base + "." + estensioni[i];
+    }
+  };
+  img.src = base + "." + estensioni[0];
+</script>
+
+</body>
+</html>
