@@ -8,11 +8,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body {
-    height: 100%;
+    min-height: 100%;
     background: #05070f;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 28px;
+    padding: 28px 16px;
     font-family: "Segoe UI", system-ui, sans-serif;
   }
 
@@ -20,7 +23,7 @@
   .led-box {
     display: flex;
     width: min(94vw, 900px);
-    height: min(70vh, 420px);
+    height: min(44vh, 360px);
     border: 3px solid #4fc3ff;
     border-radius: 18px;
     background: linear-gradient(135deg, #07204a, #0a3a7a 60%, #0b2a5c);
@@ -43,14 +46,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 6% 8% 0 8%;
+    justify-content: center;
+    padding: 4% 8%;
     text-align: center;
   }
 
-  h1 { overflow-wrap: anywhere; }
-
   h1 {
-    font-size: clamp(1.8rem, 5vw, 3.4rem);
+    overflow-wrap: anywhere;
+    font-size: clamp(1.6rem, 4.2vw, 3.1rem);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #e6f6ff;
@@ -60,10 +63,11 @@
       0 0 34px #1e78ff;
   }
 
-  #sottotitolo {
-    margin-top: 0.5em;
-    padding: 0 8%;
-    font-size: clamp(0.9rem, 2.2vw, 1.4rem);
+  .sottotitolo {
+    margin-top: 0.6em;
+    padding: 0 6%;
+    font-size: clamp(0.88rem, 2vw, 1.25rem);
+    line-height: 1.35;
     color: #b9e4ff;
     text-shadow: 0 0 8px rgba(79, 195, 255, 0.8);
   }
@@ -94,10 +98,9 @@
     border-radius: 8px;
   }
 
-  /* Su schermi stretti restano sempre affiancate (sinistra / destra) */
   @media (max-width: 560px) {
-    .led-box { height: min(50vh, 320px); }
-    h1 { font-size: 1.5rem; }
+    .led-box { height: min(36vh, 260px); }
+    h1 { font-size: 1.4rem; }
   }
 </style>
 </head>
@@ -106,26 +109,40 @@
   <div class="led-box">
     <div class="half left">
       <h1>DUE!</h1>
-      <p id="sottotitolo"></p>
+      <p id="sottotitolo-due" class="sottotitolo"></p>
     </div>
 
     <div class="half right">
       <a href="https://games4family.duckdns.org/DUE">
-        <img id="immagine" alt="QR Natale">
+        <img id="immagine-due" alt="QR DUE">
+      </a>
+    </div>
+  </div>
+
+  <div class="led-box">
+    <div class="half left">
+      <h1>Nomi, Cose, Città</h1>
+      <p id="sottotitolo-ncc" class="sottotitolo"></p>
+    </div>
+
+    <div class="half right">
+      <a href="https://games4family.duckdns.org/nomi-cose-citt%C3%A0/">
+        <img id="immagine-ncc" alt="QR Nomi, Cose, Città">
       </a>
     </div>
   </div>
 
 <script>
-  // ---- SOTTOTITOLO ----
-  // Scrivi qui il testo del sottotitolo
-  const testoSottotitolo = "";
-  document.getElementById("sottotitolo").textContent = testoSottotitolo;
+  const sottotitoloDue = "Sfide veloci in famiglia dal telefono";
+  const sottotitoloNcc = "7 categorie, voti a maggioranza e punteggio 1/N in tempo reale";
+  document.getElementById("sottotitolo-due").textContent = sottotitoloDue;
+  document.getElementById("sottotitolo-ncc").textContent = sottotitoloNcc;
 
-  // ---- IMMAGINE ----
-    const linkImmagineNcc = "https://drive.google.com/thumbnail?id=1reY7S_7XQ8l4sp6GHMU_jLvDKVpYl9Q-&sz=w1000";
+  const linkImmagineDue = "https://drive.google.com/thumbnail?id=1nzfZrI1YzlDtCuV10UH5Hh4Em0gQyQE4&sz=w1000";
+  const linkImmagineNcc = "https://drive.google.com/thumbnail?id=1reY7S_7XQ8l4sp6GHMU_jLvDKVpYl9Q-&sz=w1000";
 
-  document.getElementById("immagine").src = linkImmagine;
+  document.getElementById("immagine-due").src = linkImmagineDue;
+  document.getElementById("immagine-ncc").src = linkImmagineNcc;
 </script>
 
 </body>
