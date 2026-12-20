@@ -222,8 +222,8 @@
             </div>
 
             <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
-              <div><strong>Controllo per categoria:</strong> una parola vale solo se appartiene davvero alla categoria scelta (niente "pizza" in Lavori).</div>
-              <div><strong>Votazione a maggioranza:</strong> le parole non trovate nel dizionario vanno in dubbio e vengono votate a schermo da tutti.</div>
+              <div><strong>Dizionario esterno:</strong> carica <code class="font-bold">dict/{categoria}.json</code> in RAM all'avvio del round.</div>
+              <div><strong>Votazione a maggioranza:</strong> le parole non trovate nella categoria vanno in dubbio e vengono votate a schermo da tutti.</div>
             </div>
 
             <button type="button" onclick="lobbyApp.requestStartGame()"
@@ -297,6 +297,7 @@
           <div class="text-sm text-slate-300">
             Lettera <strong id="voteLetterDisplay" class="text-white">A</strong> • Scritta da <strong id="voteAuthorDisplay" class="text-white">Giocatore</strong>
           </div>
+          <div id="voteConflictBadge" class="hidden inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 text-xs font-semibold"></div>
           <p class="text-xs text-slate-400 pt-1">Esiste davvero ed è adatta a questa categoria?</p>
         </div>
 
@@ -362,21 +363,7 @@
     const LETTERS = "ABCDEFGILMNOPRSTV".split("");
     const IMAGES_FOLDER = "immages";
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i;
-
-    // Dizionario diviso per categoria (più grande, zero crash RAM).
-    // Puoi mettere anche un file per lettera: dict/{cat}/{letter}.json con array di parole.
     const DICT_BASE_URL = "dict";
-
-    // Seed minimo separato per categoria (solo per test immediato)
-    const SEED_BY_CAT = {
-      nomi: ["alessandro", "andrea", "anna", "beatrice", "carlo", "chiara", "elena", "francesca", "giulia", "jonathan", "lorenzo", "luca", "marco", "matteo", "paolo", "sofia", "victor"],
-      cose: ["albero", "ancora", "armadio", "barca", "bastone", "bicicletta", "bottiglia", "casa", "chiave", "libro", "penna", "scala", "sedia", "specchio", "tavolo", "telefono"],
-      luoghi: ["ancona", "bari", "bergamo", "bologna", "brasile", "chieti", "firenze", "francia", "genova", "italia", "milano", "napoli", "palermo", "roma", "spagna", "torino", "venezia"],
-      animali: ["aquila", "orso", "balena", "cane", "cavallo", "delfino", "elefante", "falco", "gatto", "leone", "lupo", "pesce", "pinguino", "tigre", "tartaruga", "volpe"],
-      cibi: ["arancia", "banana", "biscotto", "brioche", "formaggio", "fragola", "lasagna", "limone", "mela", "pane", "pasta", "pizza", "riso", "cioccolato", "torta", "uva"],
-      piante: ["abete", "acero", "aloe", "basilico", "betulla", "cactus", "castagno", "edera", "ficus", "gelsomino", "lavanda", "orchidea", "pino", "quercia", "rosa", "ulivo"],
-      lavori: ["architetto", "artigiano", "autista", "avvocato", "baker", "carpentiere", "cuoco", "dentista", "elettricista", "farmacista", "fotografo", "idraulico", "infermiere", "ingegnere", "medico", "notaio", "panettiere", "pilota"]
-    };
 
     const STOP_JUNK = new Set([
       "boh", "basta", "niente", "nulla", "nonso", "non so", "ciao", "ok", "si", "no", "aaa", "bbb", "ccc"
@@ -404,33 +391,24 @@
         .replace(/\s+/g, " ");
     }
 
-    const catDictionaries = Object.fromEntries(
-      CATEGORIES.map(c => [c.id, new Set((SEED_BY_CAT[c.id] || []).map(normalizeWord))])
-    );
-    const loadedShards = new Set();
+    const catDictionaries = Object.fromEntries(CATEGORIES.map(c => [c.id, new Set()]));
+    let dictsLoadedOnce = false;
 
-    async function loadCategoryLetterShard(catId, letter) {
-      const cleanLetter = normalizeWord(letter).slice(0, 1);
-      if (!cleanLetter) return;
-      const key = `${catId}:${cleanLetter}`;
-      if (loadedShards.has(key)) return;
-      loadedShards.add(key);
+    async function loadAllCategoryDictionaries() {
+      if (dictsLoadedOnce) return;
+      dictsLoadedOnce = true;
 
-      try {
-        // Prova prima dict/{cat}/{letter}.json, poi fallback dict/{cat}.json
-        const urls = [
-          `${DICT_BASE_URL}/${catId}/${cleanLetter}.json`,
-          `${DICT_BASE_URL}/${catId}.json`
-        ];
-        for (const url of urls) {
-          const res = await fetch(url, { cache: "force-cache" });
-          if (!res.ok) continue;
+      const tasks = CATEGORIES.map(async (cat) => {
+        try {
+          const res = await fetch(`${DICT_BASE_URL}/${cat.id}.json`, { cache: "force-cache" });
+          if (!res.ok) return;
           const data = await res.json();
-          const words = Array.isArray(data) ? data : (data?.[catId] || data?.words || []);
-          words.forEach(w => catDictionaries[catId]?.add(normalizeWord(w)));
-          break;
-        }
-      } catch (_) {}
+          const words = Array.isArray(data) ? data : (data?.[cat.id] || data?.words || []);
+          words.forEach((w) => catDictionaries[cat.id]?.add(normalizeWord(w)));
+        } catch (_) {}
+      });
+
+      await Promise.all(tasks);
       updateDictLabel();
     }
 
@@ -439,6 +417,12 @@
       if (!label) return;
       const total = Object.values(catDictionaries).reduce((acc, s) => acc + s.size, 0);
       label.textContent = `Dizionario per categoria: ${total} parole in RAM`;
+    }
+
+    function findOtherCategories(catId, norm) {
+      return CATEGORIES
+        .filter(c => c.id !== catId && catDictionaries[c.id]?.has(norm))
+        .map(c => c.label);
     }
 
     function isJunkWord(norm, expectedLetter) {
@@ -451,10 +435,6 @@
       return false;
     }
 
-    // Controllo STRICT per categoria:
-    // - "invalid": vuota, lettera sbagliata o fuffa
-    // - "valid": presente ESATTAMENTE nel Set di quella categoria
-    // - "doubt": non presente in quella categoria -> va a votazione a maggioranza
     function classifyWordStrict(catId, rawWord, letter) {
       const norm = normalizeWord(rawWord);
       if (!norm) return "invalid";
@@ -531,7 +511,7 @@
       }
 
       async init() {
-        updateDictLabel();
+        loadAllCategoryDictionaries();
         this.availableImages = await discoverImagesInFolder(IMAGES_FOLDER);
         this.renderAvatarGalleries();
         if (this.availableImages.length > 0) {
@@ -632,7 +612,7 @@
           status: "lobby",
           currentRound: 0,
           settings: {
-            mode: "nomi_cose_citta_vote",
+            mode: "nomi_cose_citta_dict_vote",
             roundsCount: 3,
             roundDuration: 60,
             categories: CATEGORIES.map(c => c.id)
@@ -764,11 +744,11 @@
       }
 
       async syncFromRoom(roomData) {
+        await loadAllCategoryDictionaries();
+
         const roundIdx = roomData.currentRound || 1;
         const round = roomData.rounds?.[roundIdx];
         if (!round) return;
-
-        await Promise.all(CATEGORIES.map(c => loadCategoryLetterShard(c.id, round.letter)));
 
         document.getElementById("gameLetter").textContent = round.letter;
         document.getElementById("gameRoundNum").textContent = roundIdx;
@@ -870,13 +850,15 @@
             const word = (sub?.answers?.[cat.id] || "").trim();
             const status = sub?.statuses?.[cat.id] || "invalid";
             if (word && status === "doubt") {
+              const others = findOtherCategories(cat.id, normalizeWord(word));
               queue.push({
                 id: `${cat.id}__${p.id}`,
                 catId: cat.id,
                 catLabel: cat.label,
                 playerId: p.id,
                 playerName: p.name,
-                word
+                word,
+                otherCategories: others
               });
             }
           }
@@ -916,6 +898,14 @@
         document.getElementById("voteWordDisplay").textContent = item.word;
         document.getElementById("voteLetterDisplay").textContent = round.letter;
         document.getElementById("voteAuthorDisplay").textContent = item.playerName;
+
+        const conflictEl = document.getElementById("voteConflictBadge");
+        if (item.otherCategories && item.otherCategories.length > 0) {
+          conflictEl.textContent = `Trovata in: ${item.otherCategories.join(", ")}`;
+          conflictEl.classList.remove("hidden");
+        } else {
+          conflictEl.classList.add("hidden");
+        }
 
         document.getElementById("btnVoteYes").disabled = myVote === true;
         document.getElementById("btnVoteNo").disabled = myVote === false;
