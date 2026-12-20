@@ -54,7 +54,7 @@
 
   <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2">
+  <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2 cursor-pointer" onclick="lobbyApp.confirmLeaveHome()">
       <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center text-white text-xl shadow-md">
         <i class="fa-solid fa-spell-check"></i>
@@ -63,7 +63,16 @@
         <h1 class="font-display text-xl sm:text-2xl font-bold bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent leading-none">
           Nomi, Cose, Città
         </h1>
-        <span id="dictStatusLabel" class="text-[11px] font-medium text-slate-500">Dizionario per categoria: caricamento...</span>
+        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+          <span id="dictStatusLabel" class="text-[11px] font-medium text-slate-600">
+            Dizionario per categoria: caricamento...
+          </span>
+          <button id="missingDictBtn" type="button" onclick="toggleMissingDictPanel()"
+            class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold transition cursor-pointer">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="missingDictCountText">0 JSON mancanti</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -72,6 +81,22 @@
       <span id="roomStatusText">Connesso</span>
     </div>
   </header>
+
+  <!-- PANNELLO DETTAGLI JSON MANCANTI / ERRORI -->
+  <div id="missingDictPanel" class="hidden w-full max-w-5xl mx-auto px-4 pt-2">
+    <div class="bg-amber-50/95 border border-amber-300 rounded-2xl p-3.5 shadow-sm text-xs text-amber-950">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <strong class="font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-file-circle-xmark text-amber-700"></i>
+          Dettaglio JSON mancanti o con errori
+        </strong>
+        <button type="button" onclick="toggleMissingDictPanel(false)" class="text-amber-800 hover:text-amber-950 font-bold px-2 py-0.5 rounded">
+          Chiudi
+        </button>
+      </div>
+      <ul id="missingDictList" class="space-y-1.5"></ul>
+    </div>
+  </div>
 
   <main class="w-full max-w-5xl mx-auto px-4 py-4 pb-12">
 
@@ -222,7 +247,7 @@
             </div>
 
             <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
-              <div><strong>Dizionario esterno:</strong> carica <code class="font-bold">dict/{categoria}.json</code> in RAM all'avvio del round.</div>
+              <div><strong>Dizionario esterno:</strong> carica <code class="font-bold">dict/{categoria}.json</code> in RAM. Se manca un file, usa quelli disponibili e segnala il dettaglio in alto.</div>
               <div><strong>Votazione a maggioranza:</strong> le parole non trovate nella categoria vanno in dubbio e vengono votate a schermo da tutti.</div>
             </div>
 
@@ -363,7 +388,7 @@
     const LETTERS = "ABCDEFGILMNOPRSTV".split("");
     const IMAGES_FOLDER = "immages";
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i;
-    const DICT_BASE_URL = "dict";
+    const DICT_BASE_URL = "./dict";
 
     const STOP_JUNK = new Set([
       "boh", "basta", "niente", "nulla", "nonso", "non so", "ciao", "ok", "si", "no", "aaa", "bbb", "ccc"
@@ -387,36 +412,119 @@
         .trim()
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[̀-ͯ]/g, "")
         .replace(/\s+/g, " ");
     }
 
-    const catDictionaries = Object.fromEntries(CATEGORIES.map(c => [c.id, new Set()]));
-    let dictsLoadedOnce = false;
-
-    async function loadAllCategoryDictionaries() {
-      if (dictsLoadedOnce) return;
-      dictsLoadedOnce = true;
-
-      const tasks = CATEGORIES.map(async (cat) => {
-        try {
-          const res = await fetch(`${DICT_BASE_URL}/${cat.id}.json`, { cache: "force-cache" });
-          if (!res.ok) return;
-          const data = await res.json();
-          const words = Array.isArray(data) ? data : (data?.[cat.id] || data?.words || []);
-          words.forEach((w) => catDictionaries[cat.id]?.add(normalizeWord(w)));
-        } catch (_) {}
-      });
-
-      await Promise.all(tasks);
-      updateDictLabel();
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    function updateDictLabel() {
+    const catDictionaries = Object.fromEntries(CATEGORIES.map(c => [c.id, new Set()]));
+    const dictIssues = [];
+    let dictsLoadedOnce = false;
+
+    function renderDictDiagnostics() {
       const label = document.getElementById("dictStatusLabel");
-      if (!label) return;
+      const btn = document.getElementById("missingDictBtn");
+      const countText = document.getElementById("missingDictCountText");
+      const list = document.getElementById("missingDictList");
+
       const total = Object.values(catDictionaries).reduce((acc, s) => acc + s.size, 0);
-      label.textContent = `Dizionario per categoria: ${total} parole in RAM`;
+      const loadedCats = CATEGORIES.length - dictIssues.length;
+
+      if (label) {
+        label.textContent = `Dizionario: ${total} parole importate (${loadedCats}/${CATEGORIES.length} JSON ok)`;
+      }
+
+      if (btn && countText && list) {
+        if (dictIssues.length > 0) {
+          btn.classList.remove("hidden");
+          btn.classList.add("inline-flex");
+          countText.textContent = `${dictIssues.length} JSON mancanti/errore`;
+          list.innerHTML = dictIssues.map(issue => `
+            <li class="flex flex-wrap items-center justify-between gap-2 bg-white/80 border border-amber-200 rounded-xl px-3 py-1.5">
+              <span><code class="font-bold text-rose-700">${escapeHTML(issue.file)}</code> — ${escapeHTML(issue.reason)}</span>
+              <span class="text-[10px] uppercase font-bold text-amber-800">${escapeHTML(issue.category)}</span>
+            </li>
+          `).join("");
+        } else {
+          btn.classList.add("hidden");
+          btn.classList.remove("inline-flex");
+          list.innerHTML = "";
+        }
+      }
+    }
+
+    window.toggleMissingDictPanel = function(forceState) {
+      const panel = document.getElementById("missingDictPanel");
+      if (!panel) return;
+      if (typeof forceState === "boolean") {
+        panel.classList.toggle("hidden", !forceState);
+      } else {
+        panel.classList.toggle("hidden");
+      }
+    };
+
+    async function loadAllCategoryDictionaries(forceReload = false) {
+      if (dictsLoadedOnce && !forceReload) {
+        renderDictDiagnostics();
+        return;
+      }
+      dictsLoadedOnce = true;
+      dictIssues.length = 0;
+
+      const results = await Promise.allSettled(
+        CATEGORIES.map(async (cat) => {
+          const fileName = `${cat.id}.json`;
+          const url = `${DICT_BASE_URL}/${fileName}`;
+          let res;
+          try {
+            res = await fetch(url, { cache: "no-store" });
+          } catch (netErr) {
+            throw { file: fileName, category: cat.label, reason: `Errore di rete/CORS (${netErr?.message || "fetch fallito"})` };
+          }
+
+          if (!res.ok) {
+            const statusText = res.status === 404 ? "File mancante (HTTP 404)" : `HTTP ${res.status} ${res.statusText || ""}`.trim();
+            throw { file: fileName, category: cat.label, reason: statusText };
+          }
+
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch (parseErr) {
+            throw { file: fileName, category: cat.label, reason: `JSON non valido (${parseErr?.message || "errore sintassi"})` };
+          }
+
+          const words = Array.isArray(data) ? data : (data?.[cat.id] || data?.words);
+          if (!Array.isArray(words)) {
+            throw { file: fileName, category: cat.label, reason: "Struttura JSON non valida (atteso array di parole)" };
+          }
+
+          const targetSet = catDictionaries[cat.id];
+          targetSet.clear();
+          words.forEach((w) => {
+            const norm = normalizeWord(w);
+            if (norm) targetSet.add(norm);
+          });
+        })
+      );
+
+      results.forEach((r, i) => {
+        if (r.status === "rejected") {
+          const fallbackCat = CATEGORIES[i];
+          const err = r.reason || {};
+          dictIssues.push({
+            file: err.file || `${fallbackCat.id}.json`,
+            category: err.category || fallbackCat.label,
+            reason: err.reason || "Errore sconosciuto"
+          });
+        }
+      });
+
+      renderDictDiagnostics();
     }
 
     function findOtherCategories(catId, norm) {
@@ -429,7 +537,7 @@
       if (!norm || norm.length < 2) return true;
       if (!norm.startsWith(expectedLetter)) return true;
       if (STOP_JUNK.has(norm)) return true;
-      if (/^([a-z])\1{2,}$/.test(norm)) return true;
+      if (/^([a-z]) {2,}$/.test(norm)) return true;
       if (norm.length >= 4 && !/[aeiou]/.test(norm)) return true;
       if (/[bcdfghlmnpqrstvz]{5,}/.test(norm)) return true;
       return false;
@@ -511,7 +619,7 @@
       }
 
       async init() {
-        loadAllCategoryDictionaries();
+        await loadAllCategoryDictionaries();
         this.availableImages = await discoverImagesInFolder(IMAGES_FOLDER);
         this.renderAvatarGalleries();
         if (this.availableImages.length > 0) {
@@ -527,9 +635,9 @@
         homeGallery.innerHTML = this.availableImages.map((img) => {
           const active = img.path === this.selectedAvatarPath;
           return `
-            <button type="button" onclick="lobbyApp.selectAvatar('${this.escapeHTML(img.path)}', '${this.escapeHTML(img.label)}')"
+            <button type="button" onclick="lobbyApp.selectAvatar('${escapeHTML(img.path)}', '${escapeHTML(img.label)}')"
               class="aspect-square rounded-xl overflow-hidden border-2 bg-white ${active ? "border-violet-600 ring-2 ring-violet-300" : "border-slate-200"}">
-              <img src="${this.escapeHTML(img.path)}" alt="${this.escapeHTML(img.label)}" class="w-full h-full object-cover" />
+              <img src="${escapeHTML(img.path)}" alt="${escapeHTML(img.label)}" class="w-full h-full object-cover" />
             </button>
           `;
         }).join("");
@@ -700,8 +808,8 @@
 
         document.getElementById("lobbyPlayerList").innerHTML = players.map(p => `
           <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border">
-            <img src="${this.escapeHTML(p.avatarPath || "")}" class="w-10 h-10 rounded-xl object-cover bg-white" />
-            <div class="font-bold text-sm flex-1 truncate">${this.escapeHTML(p.name)}</div>
+            <img src="${escapeHTML(p.avatarPath || "")}" class="w-10 h-10 rounded-xl object-cover bg-white" />
+            <div class="font-bold text-sm flex-1 truncate">${escapeHTML(p.name)}</div>
             ${p.id === this.roomData.coordinatorId ? `<i class="fa-solid fa-crown text-amber-500"></i>` : ""}
           </div>
         `).join("");
@@ -729,10 +837,6 @@
             scored: false
           }
         });
-      }
-
-      escapeHTML(str) {
-        return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
       }
     }
 
@@ -1071,7 +1175,7 @@
 
             return `
               <td class="p-2 border text-xs ${stateClass}" ${clickable} title="Tocca per cambiare stato">
-                <div class="font-semibold">${lobbyApp.escapeHTML(info.word)}</div>
+                <div class="font-semibold">${escapeHTML(info.word)}</div>
                 <div>${badge}</div>
               </td>
             `;
@@ -1084,7 +1188,7 @@
             <thead>
               <tr>
                 <th class="p-2 border text-xs bg-slate-100">Categoria</th>
-                ${players.map(p => `<th class="p-2 border text-xs bg-slate-100">${lobbyApp.escapeHTML(p.name)} (${formatPts(roundPoints?.[p.id] ?? 0)})</th>`).join("")}
+                ${players.map(p => `<th class="p-2 border text-xs bg-slate-100">${escapeHTML(p.name)} (${formatPts(roundPoints?.[p.id] ?? 0)})</th>`).join("")}
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -1097,7 +1201,7 @@
           <div class="flex flex-wrap gap-2">
             ${sorted.map((p, i) => `
               <span class="px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-200 text-sm font-bold">
-                #${i + 1} ${lobbyApp.escapeHTML(p.name)}: ${formatPts(p.score || 0)} pt
+                #${i + 1} ${escapeHTML(p.name)}: ${formatPts(p.score || 0)} pt
               </span>
             `).join("")}
           </div>
