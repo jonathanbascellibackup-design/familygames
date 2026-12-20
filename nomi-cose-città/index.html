@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nomi, Cose, Città Family - Lobby &amp; Gioco</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Fredoka', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #fef3c7 0%, #e0e7ff 50%, #f3e8ff 100%);
+      min-height: 100vh;
+      overscroll-behavior-y: contain;
+    }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    .card-shadow {
+      box-shadow: 0 12px 32px -8px rgba(109, 40, 217, 0.14), 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+    }
+    .btn-3d {
+      transition: all 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.18);
+    }
+    .btn-3d:disabled, button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-violet-200 selection:text-violet-900">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="lobbyApp.confirmLeaveHome()">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center text-white text-xl shadow-md">
+        <i class="fa-solid fa-spell-check"></i>
+      </div>
+      <div>
+        <h1 class="font-display text-xl sm:text-2xl font-bold bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent leading-none">
+          Nomi, Cose, Città
+        </h1>
+        <span class="text-[11px] font-medium text-slate-500">Lobby &amp; Famiglia (7 categorie)</span>
+      </div>
+    </div>
+
+    <div id="roomStatusBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur border border-slate-200 text-xs font-semibold text-slate-600 shadow-sm">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+      <span id="roomStatusText">Connesso</span>
+    </div>
+  </header>
+
+  <main class="w-full max-w-5xl mx-auto px-4 py-4 pb-12">
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: HOME / PROFILE                                              -->
+    <!-- ===================================================================== -->
+    <section id="screenHome" class="max-w-xl mx-auto mt-2 sm:mt-6">
+      <div class="bg-white/95 backdrop-blur rounded-3xl p-6 sm:p-8 card-shadow border border-white">
+        <div class="text-center mb-6">
+          <span class="inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-bold uppercase tracking-wider mb-2">
+            Multiplayer in Tempo Reale
+          </span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-800">
+            Crea il tuo Profilo
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Scegli nickname e avatar dalla cartella <code class="text-violet-700 font-semibold">immages/</code>.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 mb-6 space-y-4">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="relative shrink-0">
+              <div class="w-24 h-24 rounded-3xl bg-white shadow-md border-2 border-violet-300 overflow-hidden flex items-center justify-center">
+                <img id="homeAvatarImg" src="" alt="Avatar Profilo" class="w-full h-full object-cover" />
+              </div>
+              <button type="button" onclick="lobbyApp.randomizeAvatarSelection()" title="Scegli a caso"
+                class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-md flex items-center justify-center transition">
+                <i class="fa-solid fa-dice text-sm"></i>
+              </button>
+            </div>
+
+            <div class="w-full space-y-2">
+              <label for="inputNickname" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Il tuo Nickname
+              </label>
+              <input id="inputNickname" type="text" maxlength="18" placeholder="Es. Winner, Sofia, Nonno..."
+                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-violet-500 focus:ring-2 focus:ring-violet-200 outline-none font-semibold text-slate-800 transition" />
+              <div class="text-xs text-slate-500">
+                Avatar: <span id="selectedAvatarLabel" class="text-violet-700 font-semibold">---</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Immagini in immages/
+              </span>
+              <span id="homeGalleryCount" class="text-xs font-bold text-violet-700">0</span>
+            </div>
+            <div id="homeAvatarGallery" class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-40 overflow-y-auto p-1"></div>
+            <p id="noImagesHint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2">
+              Nessun file rilevato in <code class="font-bold">immages/</code>. Aggiungi <code class="font-bold">manifest.json</code> o immagini come <code class="font-bold">1.png</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button type="button" onclick="lobbyApp.createRoom()"
+            class="btn-3d w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-display font-bold text-lg flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Nuova Partita</span>
+          </button>
+
+          <button type="button" onclick="lobbyApp.toggleJoinBox()"
+            class="btn-3d w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-display font-bold text-lg flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Entra con codice</span>
+          </button>
+        </div>
+
+        <div id="joinCodeBox" class="hidden mt-5 pt-5 border-t border-slate-200">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="inputRoomCode" type="text" maxlength="6" placeholder="ES. A7K9P"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border-2 border-amber-300 font-display font-bold text-center text-xl tracking-widest uppercase" />
+            <button type="button" onclick="lobbyApp.joinRoom()"
+              class="btn-3d shrink-0 px-6 py-3 rounded-xl bg-emerald-500 text-white font-display font-bold text-lg">
+              Entra!
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: LOBBY                                                       -->
+    <!-- ===================================================================== -->
+    <section id="screenLobby" class="hidden max-w-4xl mx-auto mt-2">
+      <div class="bg-white/95 backdrop-blur rounded-3xl p-5 sm:p-6 card-shadow border border-white mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <span id="roleBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-bold uppercase">
+            <i class="fa-solid fa-crown"></i> Coordinatore
+          </span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1">
+            Sala d'Attesa della Famiglia
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-2xl">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Codice Stanza</div>
+            <div id="lobbyRoomCode" class="font-display text-2xl sm:text-3xl font-bold tracking-widest text-amber-400">-----</div>
+          </div>
+          <button type="button" onclick="lobbyApp.copyRoomCode()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-white/95 rounded-3xl p-5 card-shadow border border-white flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-lg font-bold text-slate-800">Giocatori</h3>
+              <span id="playerCountBadge" class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold">1</span>
+            </div>
+            <div id="lobbyPlayerList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+          <button type="button" onclick="lobbyApp.leaveRoom()" class="mt-5 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-semibold text-sm">
+            Esci dalla stanza
+          </button>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div id="coordinatorControls" class="hidden bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white space-y-5">
+            <div>
+              <h3 class="font-display text-lg font-bold text-slate-800 mb-2">Categorie attive (7)</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Nomi propri</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Cose</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Città/paesi/nazioni</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Animali</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Cibi</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Piante</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">Lavori</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+              <div>
+                <label for="selectRoundsCount" class="block text-xs font-bold uppercase text-slate-500 mb-1">Manche (lettere)</label>
+                <select id="selectRoundsCount" onchange="lobbyApp.syncRoomSettings()" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-bold">
+                  <option value="1">1 manche</option>
+                  <option value="3" selected>3 manche</option>
+                  <option value="5">5 manche</option>
+                </select>
+              </div>
+              <div>
+                <label for="selectRoundTime" class="block text-xs font-bold uppercase text-slate-500 mb-1">Tempo per manche</label>
+                <select id="selectRoundTime" onchange="lobbyApp.syncRoomSettings()" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-bold">
+                  <option value="30">30 secondi</option>
+                  <option value="60" selected>60 secondi</option>
+                  <option value="90">90 secondi</option>
+                  <option value="120">120 secondi</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+              <strong>Punteggio 1/N:</strong> dopo la validazione AI locale, ogni parola valida vale 1 punto diviso per quante persone l'hanno scritta (es. 2 persone = 0.5, 5 persone = 0.2, 1 persona = 1.0).
+            </div>
+
+            <button type="button" onclick="lobbyApp.requestStartGame()"
+              class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display font-bold text-xl flex items-center justify-center gap-3">
+              <i class="fa-solid fa-play"></i>
+              <span>AVVIA NOMI, COSE, CITTÀ!</span>
+            </button>
+          </div>
+
+          <div id="guestWaitingPanel" class="hidden bg-white/95 rounded-3xl p-6 card-shadow border border-white text-center space-y-4">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 text-amber-800 font-display font-bold animate-pulse">
+              <i class="fa-solid fa-hourglass-half"></i>
+              <span>Attendi il coordinatore...</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto bg-slate-50 p-3.5 rounded-2xl border">
+              <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Manche</div>
+                <div id="guestViewRounds" class="font-display font-bold text-violet-700">3</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Tempo</div>
+                <div id="guestViewTime" class="font-display font-bold text-amber-600">60 sec</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: GAMEPLAY & SCORING 1/N                                      -->
+    <!-- ===================================================================== -->
+    <section id="screenGame" class="hidden max-w-4xl mx-auto mt-2 space-y-5">
+      <div class="bg-white/95 rounded-3xl p-5 card-shadow border border-white flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="gameLetter" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white font-display text-4xl font-bold flex items-center justify-center shadow">
+            A
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase text-slate-400">
+              Manche <span id="gameRoundNum">1</span> / <span id="gameRoundTotal">3</span>
+            </div>
+            <h2 class="font-display text-xl font-bold text-slate-800">Scrivi parole valide in italiano</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-slate-900 text-amber-400 font-display text-2xl font-bold">
+            <span id="gameTimer">60</span>s
+          </div>
+          <button id="btnSubmitRound" type="button" onclick="gameEngine.submitAnswers()"
+            class="btn-3d px-5 py-3 rounded-2xl bg-emerald-500 text-white font-display font-bold">
+            Invia risposte
+          </button>
+        </div>
+      </div>
+
+      <div id="categoriesForm" class="bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+      <div id="roundResultsBox" class="hidden bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-display text-xl font-bold text-slate-800">Risultati &amp; Punteggi (1/N)</h3>
+          <button id="btnNextRound" type="button" onclick="gameEngine.nextRoundOrFinish()"
+            class="hidden btn-3d px-5 py-2.5 rounded-xl bg-violet-600 text-white font-display font-bold text-sm">
+            Prossima manche
+          </button>
+        </div>
+        <div id="roundResultsTable" class="overflow-x-auto"></div>
+        <div id="leaderboardBox" class="pt-3 border-t border-slate-100"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, update, onValue, remove, onDisconnect
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-database.js";
+
+    const CATEGORIES = [
+      { id: "nomi", label: "Nomi propri" },
+      { id: "cose", label: "Cose" },
+      { id: "luoghi", label: "Città/paesi/nazioni" },
+      { id: "animali", label: "Animali" },
+      { id: "cibi", label: "Cibi" },
+      { id: "piante", label: "Piante" },
+      { id: "lavori", label: "Lavori" }
+    ];
+
+    const LETTERS = "ABCDEFGILMNOPRSTV".split("");
+    const IMAGES_FOLDER = "immages";
+    const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDBhW0PTKz2BepkK4a0EqHuye9k8Gei2Dc",
+      authDomain: "drow-family.firebaseapp.com",
+      databaseURL: "https://drow-family-default-rtdb.firebaseio.com",
+      projectId: "drow-family",
+      storageBucket: "drow-family.firebasestorage.app",
+      messagingSenderId: "113691300981",
+      appId: "1:113691300981:web:d51ef2b3c4f722f554543c"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getDatabase(firebaseApp);
+
+    function normalizeWord(str) {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    /**
+     * Stub per AI locale mini (es. Ollama su localhost:11434 o proxy locale).
+     * Restituisce un oggetto { [categoryId]: boolean }.
+     */
+    async function validateWithLocalAI(letter, answers) {
+      try {
+        // Esempio opzionale verso endpoint locale:
+        // const res = await fetch("http://localhost:11434/api/generate", { ... });
+        const result = {};
+        for (const cat of CATEGORIES) {
+          const raw = (answers[cat.id] || "").trim();
+          const norm = normalizeWord(raw);
+          const expected = normalizeWord(letter);
+          result[cat.id] = norm.length >= 2 && norm.startsWith(expected);
+        }
+        return result;
+      } catch (_) {
+        const fallback = {};
+        for (const cat of CATEGORIES) {
+          const norm = normalizeWord(answers[cat.id] || "");
+          fallback[cat.id] = norm.length >= 2 && norm.startsWith(normalizeWord(letter));
+        }
+        return fallback;
+      }
+    }
+
+    function checkImageExists(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = src;
+      });
+    }
+
+    async function discoverImagesInFolder(folder = IMAGES_FOLDER) {
+      const found = [];
+      const seen = new Set();
+      const addCandidate = async (filename) => {
+        const clean = String(filename || "").trim().replace(/^\/+/, "");
+        if (!clean || !IMAGE_EXT_REGEX.test(clean)) return;
+        const path = clean.startsWith(`${folder}/`) ? clean : `${folder}/${clean}`;
+        if (seen.has(path)) return;
+        if (await checkImageExists(path)) {
+          seen.add(path);
+          found.push({ path, label: path.split("/").pop().replace(/\.[^.]+$/, "") });
+        }
+      };
+
+      try {
+        const res = await fetch(`${folder}/manifest.json`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data?.files || []);
+          for (const item of list) await addCandidate(typeof item === "string" ? item : item?.file);
+        }
+      } catch (_) {}
+
+      const probes = [];
+      for (let i = 1; i <= 20; i++) {
+        for (const ext of ["png", "jpg", "jpeg", "webp"]) probes.push(`${i}.${ext}`);
+      }
+      await Promise.all(probes.map(addCandidate));
+      return found;
+    }
+
+    class DrowLobbyApp {
+      constructor() {
+        this.playerId = this.getOrCreatePlayerId();
+        this.nickname = "";
+        this.availableImages = [];
+        this.selectedAvatarPath = "";
+        this.selectedAvatarLabel = "";
+        this.roomCode = null;
+        this.isCoordinator = false;
+        this.roomData = null;
+        this.roomUnsubscribe = null;
+        this.onStartGameCallback = null;
+        this.init();
+      }
+
+      getOrCreatePlayerId() {
+        let id = sessionStorage.getItem("df_player_id");
+        if (!id) {
+          id = "p_" + Math.random().toString(36).substring(2, 10);
+          sessionStorage.setItem("df_player_id", id);
+        }
+        return id;
+      }
+
+      async init() {
+        this.availableImages = await discoverImagesInFolder(IMAGES_FOLDER);
+        this.renderAvatarGalleries();
+        if (this.availableImages.length > 0) {
+          this.selectAvatar(this.availableImages[0].path, this.availableImages[0].label, true);
+        } else {
+          document.getElementById("noImagesHint").classList.remove("hidden");
+        }
+      }
+
+      renderAvatarGalleries() {
+        const homeGallery = document.getElementById("homeAvatarGallery");
+        document.getElementById("homeGalleryCount").textContent = `${this.availableImages.length} file`;
+        homeGallery.innerHTML = this.availableImages.map((img) => {
+          const active = img.path === this.selectedAvatarPath;
+          return `
+            <button type="button" onclick="lobbyApp.selectAvatar('${this.escapeHTML(img.path)}', '${this.escapeHTML(img.label)}')"
+              class="aspect-square rounded-xl overflow-hidden border-2 bg-white ${active ? "border-violet-600 ring-2 ring-violet-300" : "border-slate-200"}">
+              <img src="${this.escapeHTML(img.path)}" alt="${this.escapeHTML(img.label)}" class="w-full h-full object-cover" />
+            </button>
+          `;
+        }).join("");
+      }
+
+      async selectAvatar(path, label, silent = false) {
+        this.selectedAvatarPath = path;
+        this.selectedAvatarLabel = label;
+        document.getElementById("homeAvatarImg").src = path;
+        document.getElementById("selectedAvatarLabel").textContent = label;
+        this.renderAvatarGalleries();
+        if (this.roomCode) {
+          await update(ref(db, `rooms/${this.roomCode}/players/${this.playerId}`), { avatarPath: path, avatarLabel: label });
+        }
+        if (!silent) this.showToast(`Avatar "${label}" impostato`, "success");
+      }
+
+      randomizeAvatarSelection() {
+        if (!this.availableImages.length) return;
+        const pick = this.availableImages[Math.floor(Math.random() * this.availableImages.length)];
+        this.selectAvatar(pick.path, pick.label);
+      }
+
+      showToast(message, type = "info") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        const colors = {
+          info: "bg-slate-900 text-white",
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          warning: "bg-amber-500 text-slate-950"
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+      }
+
+      showScreen(screenId) {
+        ["screenHome", "screenLobby", "screenGame"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        document.getElementById(screenId).classList.remove("hidden");
+        const badge = document.getElementById("roomStatusBadge");
+        if (this.roomCode) {
+          badge.classList.remove("hidden");
+          badge.classList.add("flex");
+          document.getElementById("roomStatusText").textContent = `Stanza ${this.roomCode}`;
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+
+      toggleJoinBox() {
+        document.getElementById("joinCodeBox").classList.toggle("hidden");
+      }
+
+      validateProfile() {
+        const nick = document.getElementById("inputNickname").value.trim();
+        if (!nick) {
+          this.showToast("Inserisci prima il tuo Nickname!", "warning");
+          return false;
+        }
+        this.nickname = nick;
+        return true;
+      }
+
+      generateRoomCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+      }
+
+      async createRoom() {
+        if (!this.validateProfile()) return;
+        const code = this.generateRoomCode();
+        this.roomCode = code;
+        this.isCoordinator = true;
+
+        await set(ref(db, `rooms/${code}`), {
+          code,
+          coordinatorId: this.playerId,
+          status: "lobby",
+          currentRound: 0,
+          settings: {
+            mode: "nomi_cose_citta",
+            roundsCount: 3,
+            roundDuration: 60,
+            categories: CATEGORIES.map(c => c.id)
+          },
+          players: {
+            [this.playerId]: {
+              id: this.playerId,
+              name: this.nickname,
+              avatarPath: this.selectedAvatarPath,
+              avatarLabel: this.selectedAvatarLabel,
+              score: 0
+            }
+          }
+        });
+
+        onDisconnect(ref(db, `rooms/${code}/players/${this.playerId}`)).remove();
+        this.subscribeToRoom(code);
+      }
+
+      async joinRoom() {
+        if (!this.validateProfile()) return;
+        const code = document.getElementById("inputRoomCode").value.trim().toUpperCase();
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (!snap.exists()) return this.showToast("Stanza non trovata!", "error");
+        this.roomCode = code;
+        await set(ref(db, `rooms/${code}/players/${this.playerId}`), {
+          id: this.playerId,
+          name: this.nickname,
+          avatarPath: this.selectedAvatarPath,
+          avatarLabel: this.selectedAvatarLabel,
+          score: 0
+        });
+        onDisconnect(ref(db, `rooms/${code}/players/${this.playerId}`)).remove();
+        this.subscribeToRoom(code);
+      }
+
+      copyRoomCode() {
+        navigator.clipboard?.writeText(this.roomCode || "").catch(() => {});
+        this.showToast("Codice copiato!", "success");
+      }
+
+      async leaveRoom() {
+        if (this.roomUnsubscribe) this.roomUnsubscribe();
+        if (this.roomCode) {
+          await remove(ref(db, `rooms/${this.roomCode}/players/${this.playerId}`)).catch(() => {});
+        }
+        this.roomCode = null;
+        this.roomData = null;
+        this.showScreen("screenHome");
+      }
+
+      confirmLeaveHome() {
+        this.roomCode ? this.leaveRoom() : this.showScreen("screenHome");
+      }
+
+      subscribeToRoom(code) {
+        if (this.roomUnsubscribe) this.roomUnsubscribe();
+        this.roomUnsubscribe = onValue(ref(db, `rooms/${code}`), (snap) => {
+          if (!snap.exists()) return this.leaveRoom();
+          this.roomData = snap.val();
+          this.isCoordinator = this.roomData.coordinatorId === this.playerId;
+
+          if (this.roomData.status === "lobby") {
+            this.showScreen("screenLobby");
+            this.renderLobby();
+          } else {
+            this.showScreen("screenGame");
+            gameEngine.syncFromRoom(this.roomData);
+          }
+        });
+      }
+
+      renderLobby() {
+        document.getElementById("lobbyRoomCode").textContent = this.roomCode;
+        const players = Object.values(this.roomData.players || {});
+        document.getElementById("playerCountBadge").textContent = players.length;
+        document.getElementById("coordinatorControls").classList.toggle("hidden", !this.isCoordinator);
+        document.getElementById("guestWaitingPanel").classList.toggle("hidden", this.isCoordinator);
+
+        const settings = this.roomData.settings || { roundsCount: 3, roundDuration: 60 };
+        document.getElementById("selectRoundsCount").value = settings.roundsCount;
+        document.getElementById("selectRoundTime").value = settings.roundDuration;
+        document.getElementById("guestViewRounds").textContent = settings.roundsCount;
+        document.getElementById("guestViewTime").textContent = `${settings.roundDuration} sec`;
+
+        document.getElementById("lobbyPlayerList").innerHTML = players.map(p => `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border">
+            <img src="${this.escapeHTML(p.avatarPath || "")}" class="w-10 h-10 rounded-xl object-cover bg-white" />
+            <div class="font-bold text-sm flex-1 truncate">${this.escapeHTML(p.name)}</div>
+            ${p.id === this.roomData.coordinatorId ? `<i class="fa-solid fa-crown text-amber-500"></i>` : ""}
+          </div>
+        `).join("");
+      }
+
+      async syncRoomSettings() {
+        if (!this.isCoordinator || !this.roomCode) return;
+        await update(ref(db, `rooms/${this.roomCode}/settings`), {
+          roundsCount: parseInt(document.getElementById("selectRoundsCount").value, 10) || 3,
+          roundDuration: parseInt(document.getElementById("selectRoundTime").value, 10) || 60
+        });
+      }
+
+      async requestStartGame() {
+        if (!this.isCoordinator || !this.roomCode) return;
+        const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+        const duration = this.roomData.settings?.roundDuration || 60;
+        await update(ref(db, `rooms/${this.roomCode}`), {
+          status: "playing",
+          currentRound: 1,
+          [`rounds/1`]: {
+            letter,
+            endsAt: Date.now() + duration * 1000,
+            scored: false
+          }
+        });
+      }
+
+      escapeHTML(str) {
+        return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+      }
+    }
+
+    class NomiCoseCittaEngine {
+      constructor() {
+        this.timerInterval = null;
+        this.renderedRound = null;
+      }
+
+      syncFromRoom(roomData) {
+        const roundIdx = roomData.currentRound || 1;
+        const round = roomData.rounds?.[roundIdx];
+        if (!round) return;
+
+        document.getElementById("gameLetter").textContent = round.letter;
+        document.getElementById("gameRoundNum").textContent = roundIdx;
+        document.getElementById("gameRoundTotal").textContent = roomData.settings?.roundsCount || 3;
+
+        if (this.renderedRound !== roundIdx) {
+          this.renderedRound = roundIdx;
+          this.renderForm(round.letter);
+          this.startTimer(round.endsAt);
+          document.getElementById("roundResultsBox").classList.add("hidden");
+          document.getElementById("btnSubmitRound").disabled = false;
+        }
+
+        const players = Object.values(roomData.players || {});
+        const submissions = round.submissions || {};
+
+        if (lobbyApp.isCoordinator && !round.scored && players.length > 0 && Object.keys(submissions).length >= players.length) {
+          this.scoreRound(roomData, roundIdx, round);
+        }
+
+        if (round.scored && round.scores) {
+          this.renderResults(roomData, round);
+        }
+      }
+
+      renderForm(letter) {
+        const form = document.getElementById("categoriesForm");
+        form.innerHTML = CATEGORIES.map(cat => `
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">${cat.label}</label>
+            <input data-cat="${cat.id}" type="text" placeholder="${letter}..."
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-violet-500 outline-none font-semibold" />
+          </div>
+        `).join("");
+      }
+
+      startTimer(endsAt) {
+        clearInterval(this.timerInterval);
+        const tick = () => {
+          const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          document.getElementById("gameTimer").textContent = left;
+          if (left <= 0) {
+            clearInterval(this.timerInterval);
+            this.submitAnswers(true);
+          }
+        };
+        tick();
+        this.timerInterval = setInterval(tick, 500);
+      }
+
+      async submitAnswers(auto = false) {
+        const btn = document.getElementById("btnSubmitRound");
+        if (btn.disabled) return;
+        btn.disabled = true;
+
+        const answers = {};
+        document.querySelectorAll("#categoriesForm input[data-cat]").forEach(inp => {
+          answers[inp.dataset.cat] = inp.value.trim();
+        });
+
+        const roundIdx = lobbyApp.roomData.currentRound || 1;
+        const letter = lobbyApp.roomData.rounds?.[roundIdx]?.letter || "A";
+        const valid = await validateWithLocalAI(letter, answers);
+
+        await set(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/submissions/${lobbyApp.playerId}`), {
+          answers,
+          valid,
+          submittedAt: Date.now()
+        });
+
+        if (!auto) lobbyApp.showToast("Risposte inviate!", "success");
+      }
+
+      async scoreRound(roomData, roundIdx, round) {
+        const players = Object.values(roomData.players || {});
+        const submissions = round.submissions || {};
+        const roundPoints = {};
+        players.forEach(p => { roundPoints[p.id] = 0; });
+
+        const breakdown = {};
+
+        for (const cat of CATEGORIES) {
+          const counts = {};
+          const normalizedByPlayer = {};
+
+          for (const p of players) {
+            const sub = submissions[p.id];
+            const isValid = !!sub?.valid?.[cat.id];
+            const norm = isValid ? normalizeWord(sub.answers?.[cat.id]) : "";
+            normalizedByPlayer[p.id] = norm;
+            if (norm) counts[norm] = (counts[norm] || 0) + 1;
+          }
+
+          breakdown[cat.id] = {};
+          for (const p of players) {
+            const norm = normalizedByPlayer[p.id];
+            const n = norm ? counts[norm] : 0;
+            const pts = n > 0 ? Number((1 / n).toFixed(2)) : 0;
+            roundPoints[p.id] = Number((roundPoints[p.id] + pts).toFixed(2));
+            breakdown[cat.id][p.id] = { word: submissions[p.id]?.answers?.[cat.id] || "-", n, pts };
+          }
+        }
+
+        const updates = {};
+        for (const p of players) {
+          const newTotal = Number(((p.score || 0) + roundPoints[p.id]).toFixed(2));
+          updates[`players/${p.id}/score`] = newTotal;
+        }
+        updates[`rounds/${roundIdx}/scored`] = true;
+        updates[`rounds/${roundIdx}/scores`] = { roundPoints, breakdown };
+
+        await update(ref(db, `rooms/${lobbyApp.roomCode}`), updates);
+      }
+
+      renderResults(roomData, round) {
+        const box = document.getElementById("roundResultsBox");
+        box.classList.remove("hidden");
+
+        const players = Object.values(roomData.players || {});
+        const { roundPoints, breakdown } = round.scores;
+
+        const rows = CATEGORIES.map(cat => {
+          const cells = players.map(p => {
+            const info = breakdown?.[cat.id]?.[p.id] || { word: "-", pts: 0 };
+            return `<td class="p-2 border text-xs"><strong>${lobbyApp.escapeHTML(info.word)}</strong> <span class="text-violet-700">(+${info.pts})</span></td>`;
+          }).join("");
+          return `<tr><td class="p-2 border font-bold text-xs bg-slate-50">${cat.label}</td>${cells}</tr>`;
+        }).join("");
+
+        document.getElementById("roundResultsTable").innerHTML = `
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                <th class="p-2 border text-xs bg-slate-100">Categoria</th>
+                ${players.map(p => `<th class="p-2 border text-xs bg-slate-100">${lobbyApp.escapeHTML(p.name)} (${roundPoints?.[p.id] ?? 0})</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+
+        const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        document.getElementById("leaderboardBox").innerHTML = `
+          <div class="text-xs font-bold uppercase text-slate-500 mb-2">Classifica Totale</div>
+          <div class="flex flex-wrap gap-2">
+            ${sorted.map((p, i) => `
+              <span class="px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-200 text-sm font-bold">
+                #${i + 1} ${lobbyApp.escapeHTML(p.name)}: ${p.score || 0} pt
+              </span>
+            `).join("")}
+          </div>
+        `;
+
+        const nextBtn = document.getElementById("btnNextRound");
+        nextBtn.classList.toggle("hidden", !lobbyApp.isCoordinator);
+        const totalRounds = roomData.settings?.roundsCount || 3;
+        nextBtn.textContent = (roomData.currentRound || 1) < totalRounds ? "Prossima manche" : "Torna alla lobby";
+      }
+
+      async nextRoundOrFinish() {
+        if (!lobbyApp.isCoordinator) return;
+        const totalRounds = lobbyApp.roomData.settings?.roundsCount || 3;
+        const current = lobbyApp.roomData.currentRound || 1;
+        if (current < totalRounds) {
+          const next = current + 1;
+          const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+          const duration = lobbyApp.roomData.settings?.roundDuration || 60;
+          await update(ref(db, `rooms/${lobbyApp.roomCode}`), {
+            currentRound: next,
+            [`rounds/${next}`]: { letter, endsAt: Date.now() + duration * 1000, scored: false }
+          });
+        } else {
+          await update(ref(db, `rooms/${lobbyApp.roomCode}`), { status: "lobby", currentRound: 0 });
+        }
+      }
+    }
+
+    const lobbyApp = new DrowLobbyApp();
+    const gameEngine = new NomiCoseCittaEngine();
+    window.lobbyApp = lobbyApp;
+    window.gameEngine = gameEngine;
+  </script>
+</body>
+</html>
