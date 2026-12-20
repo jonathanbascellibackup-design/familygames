@@ -63,7 +63,7 @@
         <h1 class="font-display text-xl sm:text-2xl font-bold bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent leading-none">
           Nomi, Cose, Città
         </h1>
-        <span id="dictStatusLabel" class="text-[11px] font-medium text-slate-500">Dizionario RAM: caricamento...</span>
+        <span id="dictStatusLabel" class="text-[11px] font-medium text-slate-500">Dizionario per categoria: caricamento...</span>
       </div>
     </div>
 
@@ -221,8 +221,9 @@
               </div>
             </div>
 
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
-              <strong>Mini-dizionario in RAM:</strong> carica <code class="font-bold">dict/it-mini.json</code> in un <code class="font-bold">Set</code>. Le parole fuori elenco restano <strong>dubbie</strong> (0 pt finché il coordinatore non le approva), mentre quelle fuffa (<em>boh, basta</em>) vengono bloccate.
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+              <div><strong>Controllo per categoria:</strong> una parola vale solo se appartiene davvero alla categoria scelta (niente "pizza" in Lavori).</div>
+              <div><strong>Votazione a maggioranza:</strong> le parole non trovate nel dizionario vanno in dubbio e vengono votate a schermo da tutti.</div>
             </div>
 
             <button type="button" onclick="lobbyApp.requestStartGame()"
@@ -263,7 +264,7 @@
             <div class="text-xs font-bold uppercase text-slate-400">
               Manche <span id="gameRoundNum">1</span> / <span id="gameRoundTotal">3</span>
             </div>
-            <h2 class="font-display text-xl font-bold text-slate-800">Scrivi parole valide in italiano</h2>
+            <h2 id="gamePhaseTitle" class="font-display text-xl font-bold text-slate-800">Scrivi parole valide in italiano</h2>
           </div>
         </div>
 
@@ -278,14 +279,56 @@
         </div>
       </div>
 
+      <!-- FORM RISPOSTE -->
       <div id="categoriesForm" class="bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
+      <!-- VOTAZIONE PAROLE IN DUBBIO -->
+      <div id="votingBox" class="hidden bg-white/95 rounded-3xl p-6 card-shadow border-2 border-amber-300 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold uppercase">
+            Votazione a maggioranza • <span id="voteProgress">1 / 1</span>
+          </span>
+          <span id="voteCountsLabel" class="text-xs font-semibold text-slate-500">Voti: 0</span>
+        </div>
+
+        <div class="text-center py-4 px-4 rounded-2xl bg-slate-900 text-white space-y-2">
+          <div id="voteCategoryLabel" class="text-xs uppercase tracking-widest text-amber-300 font-bold">CATEGORIA</div>
+          <div id="voteWordDisplay" class="font-display text-4xl sm:text-5xl font-bold tracking-wide">PAROLA</div>
+          <div class="text-sm text-slate-300">
+            Lettera <strong id="voteLetterDisplay" class="text-white">A</strong> • Scritta da <strong id="voteAuthorDisplay" class="text-white">Giocatore</strong>
+          </div>
+          <p class="text-xs text-slate-400 pt-1">Esiste davvero ed è adatta a questa categoria?</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button id="btnVoteYes" type="button" onclick="gameEngine.castVote(true)"
+            class="btn-3d py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check"></i>
+            <span>Sì, vale!</span>
+          </button>
+          <button id="btnVoteNo" type="button" onclick="gameEngine.castVote(false)"
+            class="btn-3d py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-bold text-xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-xmark"></i>
+            <span>No, annulla</span>
+          </button>
+        </div>
+
+        <div id="coordinatorVoteControls" class="hidden flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+          <span>Puoi chiudere la votazione appena tutti (o la maggioranza) hanno votato.</span>
+          <button type="button" onclick="gameEngine.resolveCurrentVote()"
+            class="btn-3d px-4 py-2 rounded-xl bg-violet-600 text-white font-bold">
+            Chiudi voto ora
+          </button>
+        </div>
+      </div>
+
+      <!-- RISULTATI -->
       <div id="roundResultsBox" class="hidden bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-display text-xl font-bold text-slate-800">Risultati &amp; Punteggi (1/N)</h3>
             <p id="judgeHint" class="hidden text-xs text-violet-700 font-medium">
-              Coordinatore: tocca una cella per cambiare stato (Valida ↔ Dubbia/Annullata).
+              Coordinatore: tocca una cella per cambiare stato manualmente (Valida ↔ Annullata).
             </p>
           </div>
           <button id="btnNextRound" type="button" onclick="gameEngine.nextRoundOrFinish()"
@@ -320,14 +363,19 @@
     const IMAGES_FOLDER = "immages";
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i;
 
-    // Percorso del mini-dizionario JSON (opzionale, in cache del browser)
-    const MINI_DICT_URL = "dict/it-mini.json";
+    // Dizionario diviso per categoria (più grande, zero crash RAM).
+    // Puoi mettere anche un file per lettera: dict/{cat}/{letter}.json con array di parole.
+    const DICT_BASE_URL = "dict";
 
-    // Seed minimo in RAM se il JSON esterno non è ancora stato caricato
-    const SEED_DICT = {
+    // Seed minimo separato per categoria (solo per test immediato)
+    const SEED_BY_CAT = {
       nomi: ["alessandro", "andrea", "anna", "beatrice", "carlo", "chiara", "elena", "francesca", "giulia", "jonathan", "lorenzo", "luca", "marco", "matteo", "paolo", "sofia", "victor"],
-      luoghi: ["roma", "milano", "napoli", "torino", "bari", "bologna", "firenze", "venezia", "chieti", "italia", "francia", "spagna", "giappone", "brasile"],
-      comuni: ["albero", "aquila", "architetto", "arancia", "avvocato", "banana", "barca", "basilico", "cane", "casa", "cuoco", "delfino", "elefante", "erba", "forno", "fragola", "gatto", "giardiniere", "leone", "libro", "limone", "mela", "medico", "orso", "pane", "pesce", "pino", "pizza", "rosa", "scarpa", "sedie", "sedia", "sole", "tavolo", "tigre", "ulivo", "uva", "volpe"]
+      cose: ["albero", "ancora", "armadio", "barca", "bastone", "bicicletta", "bottiglia", "casa", "chiave", "libro", "penna", "scala", "sedia", "specchio", "tavolo", "telefono"],
+      luoghi: ["ancona", "bari", "bergamo", "bologna", "brasile", "chieti", "firenze", "francia", "genova", "italia", "milano", "napoli", "palermo", "roma", "spagna", "torino", "venezia"],
+      animali: ["aquila", "orso", "balena", "cane", "cavallo", "delfino", "elefante", "falco", "gatto", "leone", "lupo", "pesce", "pinguino", "tigre", "tartaruga", "volpe"],
+      cibi: ["arancia", "banana", "biscotto", "brioche", "formaggio", "fragola", "lasagna", "limone", "mela", "pane", "pasta", "pizza", "riso", "cioccolato", "torta", "uva"],
+      piante: ["abete", "acero", "aloe", "basilico", "betulla", "cactus", "castagno", "edera", "ficus", "gelsomino", "lavanda", "orchidea", "pino", "quercia", "rosa", "ulivo"],
+      lavori: ["architetto", "artigiano", "autista", "avvocato", "baker", "carpentiere", "cuoco", "dentista", "elettricista", "farmacista", "fotografo", "idraulico", "infermiere", "ingegnere", "medico", "notaio", "panettiere", "pilota"]
     };
 
     const STOP_JUNK = new Set([
@@ -356,30 +404,41 @@
         .replace(/\s+/g, " ");
     }
 
-    const ramDict = {
-      loaded: false,
-      names: new Set(SEED_DICT.nomi.map(normalizeWord)),
-      places: new Set(SEED_DICT.luoghi.map(normalizeWord)),
-      common: new Set(SEED_DICT.comuni.map(normalizeWord))
-    };
+    const catDictionaries = Object.fromEntries(
+      CATEGORIES.map(c => [c.id, new Set((SEED_BY_CAT[c.id] || []).map(normalizeWord))])
+    );
+    const loadedShards = new Set();
 
-    async function loadMiniDictionary() {
-      const label = document.getElementById("dictStatusLabel");
+    async function loadCategoryLetterShard(catId, letter) {
+      const cleanLetter = normalizeWord(letter).slice(0, 1);
+      if (!cleanLetter) return;
+      const key = `${catId}:${cleanLetter}`;
+      if (loadedShards.has(key)) return;
+      loadedShards.add(key);
+
       try {
-        const res = await fetch(MINI_DICT_URL, { cache: "force-cache" });
-        if (!res.ok) throw new Error("no json");
-        const data = await res.json();
-        (data.nomi || []).forEach(w => ramDict.names.add(normalizeWord(w)));
-        (data.luoghi || []).forEach(w => ramDict.places.add(normalizeWord(w)));
-        (data.comuni || []).forEach(w => ramDict.common.add(normalizeWord(w)));
-        ramDict.loaded = true;
-      } catch (_) {
-        ramDict.loaded = false;
-      }
-      const total = ramDict.names.size + ramDict.places.size + ramDict.common.size;
-      if (label) {
-        label.textContent = `Dizionario RAM: ${total} parole${ramDict.loaded ? "" : " (seed)"}`;
-      }
+        // Prova prima dict/{cat}/{letter}.json, poi fallback dict/{cat}.json
+        const urls = [
+          `${DICT_BASE_URL}/${catId}/${cleanLetter}.json`,
+          `${DICT_BASE_URL}/${catId}.json`
+        ];
+        for (const url of urls) {
+          const res = await fetch(url, { cache: "force-cache" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const words = Array.isArray(data) ? data : (data?.[catId] || data?.words || []);
+          words.forEach(w => catDictionaries[catId]?.add(normalizeWord(w)));
+          break;
+        }
+      } catch (_) {}
+      updateDictLabel();
+    }
+
+    function updateDictLabel() {
+      const label = document.getElementById("dictStatusLabel");
+      if (!label) return;
+      const total = Object.values(catDictionaries).reduce((acc, s) => acc + s.size, 0);
+      label.textContent = `Dizionario per categoria: ${total} parole in RAM`;
     }
 
     function isJunkWord(norm, expectedLetter) {
@@ -392,19 +451,15 @@
       return false;
     }
 
-    // Restituisce "valid" | "doubt" | "invalid"
-    function classifyWord(catId, rawWord, letter) {
+    // Controllo STRICT per categoria:
+    // - "invalid": vuota, lettera sbagliata o fuffa
+    // - "valid": presente ESATTAMENTE nel Set di quella categoria
+    // - "doubt": non presente in quella categoria -> va a votazione a maggioranza
+    function classifyWordStrict(catId, rawWord, letter) {
       const norm = normalizeWord(rawWord);
       if (!norm) return "invalid";
       if (isJunkWord(norm, normalizeWord(letter))) return "invalid";
-
-      if (catId === "nomi") {
-        return ramDict.names.has(norm) ? "valid" : "doubt";
-      }
-      if (catId === "luoghi") {
-        return ramDict.places.has(norm) ? "valid" : "doubt";
-      }
-      return ramDict.common.has(norm) ? "valid" : "doubt";
+      return catDictionaries[catId]?.has(norm) ? "valid" : "doubt";
     }
 
     function formatPts(num) {
@@ -476,7 +531,7 @@
       }
 
       async init() {
-        loadMiniDictionary();
+        updateDictLabel();
         this.availableImages = await discoverImagesInFolder(IMAGES_FOLDER);
         this.renderAvatarGalleries();
         if (this.availableImages.length > 0) {
@@ -577,7 +632,7 @@
           status: "lobby",
           currentRound: 0,
           settings: {
-            mode: "nomi_cose_citta_dict",
+            mode: "nomi_cose_citta_vote",
             roundsCount: 3,
             roundDuration: 60,
             categories: CATEGORIES.map(c => c.id)
@@ -690,6 +745,7 @@
           "rounds/1": {
             letter,
             endsAt: Date.now() + duration * 1000,
+            phase: "writing",
             scored: false
           }
         });
@@ -704,12 +760,15 @@
       constructor() {
         this.timerInterval = null;
         this.renderedRound = null;
+        this.resolvingVote = false;
       }
 
-      syncFromRoom(roomData) {
+      async syncFromRoom(roomData) {
         const roundIdx = roomData.currentRound || 1;
         const round = roomData.rounds?.[roundIdx];
         if (!round) return;
+
+        await Promise.all(CATEGORIES.map(c => loadCategoryLetterShard(c.id, round.letter)));
 
         document.getElementById("gameLetter").textContent = round.letter;
         document.getElementById("gameRoundNum").textContent = roundIdx;
@@ -719,19 +778,33 @@
           this.renderedRound = roundIdx;
           this.renderForm(round.letter);
           this.startTimer(round.endsAt);
-          document.getElementById("roundResultsBox").classList.add("hidden");
           document.getElementById("btnSubmitRound").disabled = false;
         }
 
         const players = Object.values(roomData.players || {});
         const submissions = round.submissions || {};
+        const phase = round.phase || "writing";
 
-        if (lobbyApp.isCoordinator && !round.scored && players.length > 0 && Object.keys(submissions).length >= players.length) {
-          this.scoreRound(roomData, roundIdx, round);
-        }
+        document.getElementById("categoriesForm").classList.toggle("hidden", phase !== "writing");
+        document.getElementById("btnSubmitRound").classList.toggle("hidden", phase !== "writing");
+        document.getElementById("votingBox").classList.toggle("hidden", phase !== "voting");
+        document.getElementById("roundResultsBox").classList.toggle("hidden", phase !== "results");
 
-        if (round.scored && round.scores) {
-          this.renderResults(roomData, roundIdx, round);
+        if (phase === "writing") {
+          document.getElementById("gamePhaseTitle").textContent = "Scrivi parole valide in italiano";
+          if (lobbyApp.isCoordinator && players.length > 0 && Object.keys(submissions).length >= players.length) {
+            this.prepareVotingOrScore(roomData, roundIdx, round);
+          }
+        } else if (phase === "voting") {
+          clearInterval(this.timerInterval);
+          document.getElementById("gamePhaseTitle").textContent = "Votazione parole in dubbio";
+          this.renderVoting(roomData, roundIdx, round);
+        } else if (phase === "results") {
+          clearInterval(this.timerInterval);
+          document.getElementById("gamePhaseTitle").textContent = "Risultati manche";
+          if (round.scored && round.scores) {
+            this.renderResults(roomData, roundIdx, round);
+          }
         }
       }
 
@@ -773,7 +846,7 @@
         document.querySelectorAll("#categoriesForm input[data-cat]").forEach(inp => {
           const val = inp.value.trim();
           answers[inp.dataset.cat] = val;
-          statuses[inp.dataset.cat] = classifyWord(inp.dataset.cat, val, letter);
+          statuses[inp.dataset.cat] = classifyWordStrict(inp.dataset.cat, val, letter);
         });
 
         await set(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/submissions/${lobbyApp.playerId}`), {
@@ -783,6 +856,135 @@
         });
 
         if (!auto) lobbyApp.showToast("Risposte inviate!", "success");
+      }
+
+      async prepareVotingOrScore(roomData, roundIdx, round) {
+        if (round.votingPrepared) return;
+        const players = Object.values(roomData.players || {});
+        const submissions = round.submissions || {};
+        const queue = [];
+
+        for (const cat of CATEGORIES) {
+          for (const p of players) {
+            const sub = submissions[p.id];
+            const word = (sub?.answers?.[cat.id] || "").trim();
+            const status = sub?.statuses?.[cat.id] || "invalid";
+            if (word && status === "doubt") {
+              queue.push({
+                id: `${cat.id}__${p.id}`,
+                catId: cat.id,
+                catLabel: cat.label,
+                playerId: p.id,
+                playerName: p.name,
+                word
+              });
+            }
+          }
+        }
+
+        if (queue.length > 0) {
+          await update(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}`), {
+            votingPrepared: true,
+            phase: "voting",
+            voteQueue: queue,
+            voteIndex: 0,
+            votes: {}
+          });
+        } else {
+          await update(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}`), {
+            votingPrepared: true,
+            phase: "results"
+          });
+          await this.scoreRound(roomData, roundIdx, round);
+        }
+      }
+
+      renderVoting(roomData, roundIdx, round) {
+        const queue = round.voteQueue || [];
+        const idx = round.voteIndex || 0;
+        const item = queue[idx];
+        if (!item) return;
+
+        const votesMap = round.votes?.[item.id] || {};
+        const players = Object.values(roomData.players || {});
+        const totalVotes = Object.keys(votesMap).length;
+        const myVote = votesMap[lobbyApp.playerId];
+
+        document.getElementById("voteProgress").textContent = `${idx + 1} / ${queue.length}`;
+        document.getElementById("voteCountsLabel").textContent = `Voti: ${totalVotes} / ${players.length}`;
+        document.getElementById("voteCategoryLabel").textContent = item.catLabel;
+        document.getElementById("voteWordDisplay").textContent = item.word;
+        document.getElementById("voteLetterDisplay").textContent = round.letter;
+        document.getElementById("voteAuthorDisplay").textContent = item.playerName;
+
+        document.getElementById("btnVoteYes").disabled = myVote === true;
+        document.getElementById("btnVoteNo").disabled = myVote === false;
+        document.getElementById("coordinatorVoteControls").classList.toggle("hidden", !lobbyApp.isCoordinator);
+
+        if (lobbyApp.isCoordinator && players.length > 0 && totalVotes >= players.length && !this.resolvingVote) {
+          this.resolveCurrentVote();
+        }
+      }
+
+      async castVote(approve) {
+        const roundIdx = lobbyApp.roomData.currentRound || 1;
+        const round = lobbyApp.roomData.rounds?.[roundIdx];
+        const item = (round?.voteQueue || [])[round?.voteIndex || 0];
+        if (!item) return;
+
+        await set(
+          ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/votes/${item.id}/${lobbyApp.playerId}`),
+          approve
+        );
+      }
+
+      async resolveCurrentVote() {
+        if (!lobbyApp.isCoordinator || this.resolvingVote) return;
+        this.resolvingVote = true;
+
+        try {
+          const snap = await get(ref(db, `rooms/${lobbyApp.roomCode}`));
+          if (!snap.exists()) return;
+          const room = snap.val();
+          const roundIdx = room.currentRound || 1;
+          const round = room.rounds?.[roundIdx];
+          const queue = round?.voteQueue || [];
+          const idx = round?.voteIndex || 0;
+          const item = queue[idx];
+          if (!item) return;
+
+          const votesMap = round.votes?.[item.id] || {};
+          const votes = Object.values(votesMap);
+          const yesCount = votes.filter(v => v === true).length;
+          const noCount = votes.filter(v => v === false).length;
+
+          let accepted;
+          if (yesCount > noCount) accepted = true;
+          else if (noCount > yesCount) accepted = false;
+          else accepted = votesMap[room.coordinatorId] === true;
+
+          const updates = {
+            [`rounds/${roundIdx}/submissions/${item.playerId}/statuses/${item.catId}`]: accepted ? "valid" : "invalid"
+          };
+
+          if (idx + 1 < queue.length) {
+            updates[`rounds/${roundIdx}/voteIndex`] = idx + 1;
+          } else {
+            updates[`rounds/${roundIdx}/phase`] = "results";
+          }
+
+          await update(ref(db, `rooms/${lobbyApp.roomCode}`), updates);
+
+          if (idx + 1 >= queue.length) {
+            const freshSnap = await get(ref(db, `rooms/${lobbyApp.roomCode}`));
+            if (freshSnap.exists()) {
+              const fresh = freshSnap.val();
+              await this.scoreRound(fresh, roundIdx, fresh.rounds[roundIdx]);
+            }
+          }
+        } finally {
+          this.resolvingVote = false;
+        }
       }
 
       async scoreRound(roomData, roundIdx, round) {
@@ -842,9 +1044,8 @@
         if (!lobbyApp.isCoordinator || !lobbyApp.roomCode) return;
         const round = lobbyApp.roomData?.rounds?.[roundIdx];
         if (!round) return;
-        const order = ["valid", "doubt", "invalid"];
         const current = round.submissions?.[playerId]?.statuses?.[catId] || "invalid";
-        const next = order[(order.indexOf(current) + 1) % order.length];
+        const next = current === "valid" ? "invalid" : "valid";
 
         await update(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/submissions/${playerId}/statuses`), {
           [catId]: next
@@ -876,9 +1077,6 @@
             if (info.status === "valid") {
               stateClass = "bg-emerald-50/70 text-slate-900";
               badge = `<span class="text-violet-700 font-bold">+${formatPts(info.pts)}</span> <span class="text-[10px] text-slate-400">(N=${info.n})</span>`;
-            } else if (info.status === "doubt") {
-              stateClass = "bg-amber-50 text-amber-900";
-              badge = `<span class="text-amber-700 font-bold">dubbia (0)</span>`;
             }
 
             return `
@@ -931,7 +1129,12 @@
           const duration = lobbyApp.roomData.settings?.roundDuration || 60;
           await update(ref(db, `rooms/${lobbyApp.roomCode}`), {
             currentRound: next,
-            [`rounds/${next}`]: { letter, endsAt: Date.now() + duration * 1000, scored: false }
+            [`rounds/${next}`]: {
+              letter,
+              endsAt: Date.now() + duration * 1000,
+              phase: "writing",
+              scored: false
+            }
           });
         } else {
           await update(ref(db, `rooms/${lobbyApp.roomCode}`), { status: "lobby", currentRound: 0 });
