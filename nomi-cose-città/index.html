@@ -48,15 +48,12 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-violet-200 selection:text-violet-900">
 
-  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- TOP HEADER BAR -->
   <header class="w-full max-w-5xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 cursor-pointer" onclick="lobbyApp.confirmLeaveHome()">
       <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-500 flex items-center justify-center text-white text-xl shadow-md">
@@ -66,7 +63,7 @@
         <h1 class="font-display text-xl sm:text-2xl font-bold bg-gradient-to-r from-violet-700 to-fuchsia-600 bg-clip-text text-transparent leading-none">
           Nomi, Cose, Città
         </h1>
-        <span class="text-[11px] font-medium text-slate-500">Lobby &amp; Famiglia (7 categorie)</span>
+        <span id="dictStatusLabel" class="text-[11px] font-medium text-slate-500">Dizionario RAM: caricamento...</span>
       </div>
     </div>
 
@@ -78,20 +75,16 @@
 
   <main class="w-full max-w-5xl mx-auto px-4 py-4 pb-12">
 
-    <!-- ===================================================================== -->
-    <!-- SCREEN 1: HOME / PROFILE                                              -->
-    <!-- ===================================================================== -->
+    <!-- HOME -->
     <section id="screenHome" class="max-w-xl mx-auto mt-2 sm:mt-6">
       <div class="bg-white/95 backdrop-blur rounded-3xl p-6 sm:p-8 card-shadow border border-white">
         <div class="text-center mb-6">
           <span class="inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-bold uppercase tracking-wider mb-2">
             Multiplayer in Tempo Reale
           </span>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-800">
-            Crea il tuo Profilo
-          </h2>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-800">Crea il tuo Profilo</h2>
           <p class="text-sm text-slate-500 mt-1">
-            Scegli nickname e avatar dalla cartella <code class="text-violet-700 font-semibold">immages/</code>.
+            Nickname e avatar dalla cartella <code class="text-violet-700 font-semibold">immages/</code>.
           </p>
         </div>
 
@@ -102,7 +95,7 @@
                 <img id="homeAvatarImg" src="" alt="Avatar Profilo" class="w-full h-full object-cover" />
               </div>
               <button type="button" onclick="lobbyApp.randomizeAvatarSelection()" title="Scegli a caso"
-                class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-md flex items-center justify-center transition">
+                class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-md flex items-center justify-center">
                 <i class="fa-solid fa-dice text-sm"></i>
               </button>
             </div>
@@ -111,8 +104,8 @@
               <label for="inputNickname" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
                 Il tuo Nickname
               </label>
-              <input id="inputNickname" type="text" maxlength="18" placeholder="Es. Winner, Sofia, Nonno..."
-                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-violet-500 focus:ring-2 focus:ring-violet-200 outline-none font-semibold text-slate-800 transition" />
+              <input id="inputNickname" type="text" maxlength="18" placeholder="Es. Jo, Sofia, Nonno..."
+                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-violet-500 outline-none font-semibold text-slate-800" />
               <div class="text-xs text-slate-500">
                 Avatar: <span id="selectedAvatarLabel" class="text-violet-700 font-semibold">---</span>
               </div>
@@ -121,14 +114,12 @@
 
           <div class="pt-2 border-t border-slate-200/80">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Immagini in immages/
-              </span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Immagini in immages/</span>
               <span id="homeGalleryCount" class="text-xs font-bold text-violet-700">0</span>
             </div>
             <div id="homeAvatarGallery" class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-40 overflow-y-auto p-1"></div>
             <p id="noImagesHint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2">
-              Nessun file rilevato in <code class="font-bold">immages/</code>. Aggiungi <code class="font-bold">manifest.json</code> o immagini come <code class="font-bold">1.png</code>.
+              Nessun file rilevato in <code class="font-bold">immages/</code>. Aggiungi <code class="font-bold">manifest.json</code> o immagini <code class="font-bold">1.png</code>.
             </p>
           </div>
         </div>
@@ -160,18 +151,14 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SCREEN 2: LOBBY                                                       -->
-    <!-- ===================================================================== -->
+    <!-- LOBBY -->
     <section id="screenLobby" class="hidden max-w-4xl mx-auto mt-2">
       <div class="bg-white/95 backdrop-blur rounded-3xl p-5 sm:p-6 card-shadow border border-white mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <span id="roleBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-bold uppercase">
             <i class="fa-solid fa-crown"></i> Coordinatore
           </span>
-          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1">
-            Sala d'Attesa della Famiglia
-          </h2>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1">Sala d'Attesa della Famiglia</h2>
         </div>
 
         <div class="flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-2xl">
@@ -235,7 +222,7 @@
             </div>
 
             <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
-              <strong>Punteggio 1/N:</strong> dopo la validazione AI locale, ogni parola valida vale 1 punto diviso per quante persone l'hanno scritta (es. 2 persone = 0.5, 5 persone = 0.2, 1 persona = 1.0).
+              <strong>Mini-dizionario in RAM:</strong> carica <code class="font-bold">dict/it-mini.json</code> in un <code class="font-bold">Set</code>. Le parole fuori elenco restano <strong>dubbie</strong> (0 pt finché il coordinatore non le approva), mentre quelle fuffa (<em>boh, basta</em>) vengono bloccate.
             </div>
 
             <button type="button" onclick="lobbyApp.requestStartGame()"
@@ -265,9 +252,7 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SCREEN 3: GAMEPLAY & SCORING 1/N                                      -->
-    <!-- ===================================================================== -->
+    <!-- GAME -->
     <section id="screenGame" class="hidden max-w-4xl mx-auto mt-2 space-y-5">
       <div class="bg-white/95 rounded-3xl p-5 card-shadow border border-white flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-4">
@@ -296,8 +281,13 @@
       <div id="categoriesForm" class="bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
       <div id="roundResultsBox" class="hidden bg-white/95 rounded-3xl p-5 sm:p-6 card-shadow border border-white space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="font-display text-xl font-bold text-slate-800">Risultati &amp; Punteggi (1/N)</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-xl font-bold text-slate-800">Risultati &amp; Punteggi (1/N)</h3>
+            <p id="judgeHint" class="hidden text-xs text-violet-700 font-medium">
+              Coordinatore: tocca una cella per cambiare stato (Valida ↔ Dubbia/Annullata).
+            </p>
+          </div>
           <button id="btnNextRound" type="button" onclick="gameEngine.nextRoundOrFinish()"
             class="hidden btn-3d px-5 py-2.5 rounded-xl bg-violet-600 text-white font-display font-bold text-sm">
             Prossima manche
@@ -330,6 +320,20 @@
     const IMAGES_FOLDER = "immages";
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i;
 
+    // Percorso del mini-dizionario JSON (opzionale, in cache del browser)
+    const MINI_DICT_URL = "dict/it-mini.json";
+
+    // Seed minimo in RAM se il JSON esterno non è ancora stato caricato
+    const SEED_DICT = {
+      nomi: ["alessandro", "andrea", "anna", "beatrice", "carlo", "chiara", "elena", "francesca", "giulia", "jonathan", "lorenzo", "luca", "marco", "matteo", "paolo", "sofia", "victor"],
+      luoghi: ["roma", "milano", "napoli", "torino", "bari", "bologna", "firenze", "venezia", "chieti", "italia", "francia", "spagna", "giappone", "brasile"],
+      comuni: ["albero", "aquila", "architetto", "arancia", "avvocato", "banana", "barca", "basilico", "cane", "casa", "cuoco", "delfino", "elefante", "erba", "forno", "fragola", "gatto", "giardiniere", "leone", "libro", "limone", "mela", "medico", "orso", "pane", "pesce", "pino", "pizza", "rosa", "scarpa", "sedie", "sedia", "sole", "tavolo", "tigre", "ulivo", "uva", "volpe"]
+    };
+
+    const STOP_JUNK = new Set([
+      "boh", "basta", "niente", "nulla", "nonso", "non so", "ciao", "ok", "si", "no", "aaa", "bbb", "ccc"
+    ]);
+
     const firebaseConfig = {
       apiKey: "AIzaSyDBhW0PTKz2BepkK4a0EqHuye9k8Gei2Dc",
       authDomain: "drow-family.firebaseapp.com",
@@ -352,30 +356,60 @@
         .replace(/\s+/g, " ");
     }
 
-    /**
-     * Stub per AI locale mini (es. Ollama su localhost:11434 o proxy locale).
-     * Restituisce un oggetto { [categoryId]: boolean }.
-     */
-    async function validateWithLocalAI(letter, answers) {
+    const ramDict = {
+      loaded: false,
+      names: new Set(SEED_DICT.nomi.map(normalizeWord)),
+      places: new Set(SEED_DICT.luoghi.map(normalizeWord)),
+      common: new Set(SEED_DICT.comuni.map(normalizeWord))
+    };
+
+    async function loadMiniDictionary() {
+      const label = document.getElementById("dictStatusLabel");
       try {
-        // Esempio opzionale verso endpoint locale:
-        // const res = await fetch("http://localhost:11434/api/generate", { ... });
-        const result = {};
-        for (const cat of CATEGORIES) {
-          const raw = (answers[cat.id] || "").trim();
-          const norm = normalizeWord(raw);
-          const expected = normalizeWord(letter);
-          result[cat.id] = norm.length >= 2 && norm.startsWith(expected);
-        }
-        return result;
+        const res = await fetch(MINI_DICT_URL, { cache: "force-cache" });
+        if (!res.ok) throw new Error("no json");
+        const data = await res.json();
+        (data.nomi || []).forEach(w => ramDict.names.add(normalizeWord(w)));
+        (data.luoghi || []).forEach(w => ramDict.places.add(normalizeWord(w)));
+        (data.comuni || []).forEach(w => ramDict.common.add(normalizeWord(w)));
+        ramDict.loaded = true;
       } catch (_) {
-        const fallback = {};
-        for (const cat of CATEGORIES) {
-          const norm = normalizeWord(answers[cat.id] || "");
-          fallback[cat.id] = norm.length >= 2 && norm.startsWith(normalizeWord(letter));
-        }
-        return fallback;
+        ramDict.loaded = false;
       }
+      const total = ramDict.names.size + ramDict.places.size + ramDict.common.size;
+      if (label) {
+        label.textContent = `Dizionario RAM: ${total} parole${ramDict.loaded ? "" : " (seed)"}`;
+      }
+    }
+
+    function isJunkWord(norm, expectedLetter) {
+      if (!norm || norm.length < 2) return true;
+      if (!norm.startsWith(expectedLetter)) return true;
+      if (STOP_JUNK.has(norm)) return true;
+      if (/^([a-z])\1{2,}$/.test(norm)) return true;
+      if (norm.length >= 4 && !/[aeiou]/.test(norm)) return true;
+      if (/[bcdfghlmnpqrstvz]{5,}/.test(norm)) return true;
+      return false;
+    }
+
+    // Restituisce "valid" | "doubt" | "invalid"
+    function classifyWord(catId, rawWord, letter) {
+      const norm = normalizeWord(rawWord);
+      if (!norm) return "invalid";
+      if (isJunkWord(norm, normalizeWord(letter))) return "invalid";
+
+      if (catId === "nomi") {
+        return ramDict.names.has(norm) ? "valid" : "doubt";
+      }
+      if (catId === "luoghi") {
+        return ramDict.places.has(norm) ? "valid" : "doubt";
+      }
+      return ramDict.common.has(norm) ? "valid" : "doubt";
+    }
+
+    function formatPts(num) {
+      const n = Number(num || 0);
+      return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
     }
 
     function checkImageExists(src) {
@@ -429,7 +463,6 @@
         this.isCoordinator = false;
         this.roomData = null;
         this.roomUnsubscribe = null;
-        this.onStartGameCallback = null;
         this.init();
       }
 
@@ -443,6 +476,7 @@
       }
 
       async init() {
+        loadMiniDictionary();
         this.availableImages = await discoverImagesInFolder(IMAGES_FOLDER);
         this.renderAvatarGalleries();
         if (this.availableImages.length > 0) {
@@ -543,7 +577,7 @@
           status: "lobby",
           currentRound: 0,
           settings: {
-            mode: "nomi_cose_citta",
+            mode: "nomi_cose_citta_dict",
             roundsCount: 3,
             roundDuration: 60,
             categories: CATEGORIES.map(c => c.id)
@@ -653,7 +687,7 @@
         await update(ref(db, `rooms/${this.roomCode}`), {
           status: "playing",
           currentRound: 1,
-          [`rounds/1`]: {
+          "rounds/1": {
             letter,
             endsAt: Date.now() + duration * 1000,
             scored: false
@@ -697,7 +731,7 @@
         }
 
         if (round.scored && round.scores) {
-          this.renderResults(roomData, round);
+          this.renderResults(roomData, roundIdx, round);
         }
       }
 
@@ -732,17 +766,19 @@
         btn.disabled = true;
 
         const answers = {};
-        document.querySelectorAll("#categoriesForm input[data-cat]").forEach(inp => {
-          answers[inp.dataset.cat] = inp.value.trim();
-        });
-
+        const statuses = {};
         const roundIdx = lobbyApp.roomData.currentRound || 1;
         const letter = lobbyApp.roomData.rounds?.[roundIdx]?.letter || "A";
-        const valid = await validateWithLocalAI(letter, answers);
+
+        document.querySelectorAll("#categoriesForm input[data-cat]").forEach(inp => {
+          const val = inp.value.trim();
+          answers[inp.dataset.cat] = val;
+          statuses[inp.dataset.cat] = classifyWord(inp.dataset.cat, val, letter);
+        });
 
         await set(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/submissions/${lobbyApp.playerId}`), {
           answers,
-          valid,
+          statuses,
           submittedAt: Date.now()
         });
 
@@ -763,7 +799,8 @@
 
           for (const p of players) {
             const sub = submissions[p.id];
-            const isValid = !!sub?.valid?.[cat.id];
+            const status = sub?.statuses?.[cat.id] || "invalid";
+            const isValid = status === "valid";
             const norm = isValid ? normalizeWord(sub.answers?.[cat.id]) : "";
             normalizedByPlayer[p.id] = norm;
             if (norm) counts[norm] = (counts[norm] || 0) + 1;
@@ -771,36 +808,85 @@
 
           breakdown[cat.id] = {};
           for (const p of players) {
+            const sub = submissions[p.id];
+            const status = sub?.statuses?.[cat.id] || "invalid";
             const norm = normalizedByPlayer[p.id];
             const n = norm ? counts[norm] : 0;
-            const pts = n > 0 ? Number((1 / n).toFixed(2)) : 0;
+            const pts = status === "valid" && n > 0 ? Number((1 / n).toFixed(2)) : 0;
             roundPoints[p.id] = Number((roundPoints[p.id] + pts).toFixed(2));
-            breakdown[cat.id][p.id] = { word: submissions[p.id]?.answers?.[cat.id] || "-", n, pts };
+            breakdown[cat.id][p.id] = {
+              word: sub?.answers?.[cat.id] || "-",
+              status,
+              n,
+              pts
+            };
           }
         }
 
+        const prevRoundPoints = roomData.rounds?.[roundIdx]?.scores?.roundPoints || {};
         const updates = {};
+
         for (const p of players) {
-          const newTotal = Number(((p.score || 0) + roundPoints[p.id]).toFixed(2));
-          updates[`players/${p.id}/score`] = newTotal;
+          const oldRoundPts = prevRoundPoints[p.id] || 0;
+          const baseScore = Math.max(0, Number(((p.score || 0) - oldRoundPts).toFixed(2)));
+          updates[`players/${p.id}/score`] = Number((baseScore + roundPoints[p.id]).toFixed(2));
         }
+
         updates[`rounds/${roundIdx}/scored`] = true;
         updates[`rounds/${roundIdx}/scores`] = { roundPoints, breakdown };
 
         await update(ref(db, `rooms/${lobbyApp.roomCode}`), updates);
       }
 
-      renderResults(roomData, round) {
+      async toggleWordStatus(roundIdx, catId, playerId) {
+        if (!lobbyApp.isCoordinator || !lobbyApp.roomCode) return;
+        const round = lobbyApp.roomData?.rounds?.[roundIdx];
+        if (!round) return;
+        const order = ["valid", "doubt", "invalid"];
+        const current = round.submissions?.[playerId]?.statuses?.[catId] || "invalid";
+        const next = order[(order.indexOf(current) + 1) % order.length];
+
+        await update(ref(db, `rooms/${lobbyApp.roomCode}/rounds/${roundIdx}/submissions/${playerId}/statuses`), {
+          [catId]: next
+        });
+
+        const freshSnap = await get(ref(db, `rooms/${lobbyApp.roomCode}`));
+        if (freshSnap.exists()) {
+          const fresh = freshSnap.val();
+          await this.scoreRound(fresh, roundIdx, fresh.rounds[roundIdx]);
+        }
+      }
+
+      renderResults(roomData, roundIdx, round) {
         const box = document.getElementById("roundResultsBox");
         box.classList.remove("hidden");
+        document.getElementById("judgeHint").classList.toggle("hidden", !lobbyApp.isCoordinator);
 
         const players = Object.values(roomData.players || {});
         const { roundPoints, breakdown } = round.scores;
 
         const rows = CATEGORIES.map(cat => {
           const cells = players.map(p => {
-            const info = breakdown?.[cat.id]?.[p.id] || { word: "-", pts: 0 };
-            return `<td class="p-2 border text-xs"><strong>${lobbyApp.escapeHTML(info.word)}</strong> <span class="text-violet-700">(+${info.pts})</span></td>`;
+            const info = breakdown?.[cat.id]?.[p.id] || { word: "-", status: "invalid", n: 0, pts: 0 };
+            const clickable = lobbyApp.isCoordinator ? `onclick="gameEngine.toggleWordStatus(${roundIdx}, '${cat.id}', '${p.id}')" style="cursor:pointer"` : "";
+
+            let stateClass = "bg-rose-50/70 text-rose-700 line-through";
+            let badge = `<span class="text-rose-600 font-bold no-underline inline-block">0</span>`;
+
+            if (info.status === "valid") {
+              stateClass = "bg-emerald-50/70 text-slate-900";
+              badge = `<span class="text-violet-700 font-bold">+${formatPts(info.pts)}</span> <span class="text-[10px] text-slate-400">(N=${info.n})</span>`;
+            } else if (info.status === "doubt") {
+              stateClass = "bg-amber-50 text-amber-900";
+              badge = `<span class="text-amber-700 font-bold">dubbia (0)</span>`;
+            }
+
+            return `
+              <td class="p-2 border text-xs ${stateClass}" ${clickable} title="Tocca per cambiare stato">
+                <div class="font-semibold">${lobbyApp.escapeHTML(info.word)}</div>
+                <div>${badge}</div>
+              </td>
+            `;
           }).join("");
           return `<tr><td class="p-2 border font-bold text-xs bg-slate-50">${cat.label}</td>${cells}</tr>`;
         }).join("");
@@ -810,7 +896,7 @@
             <thead>
               <tr>
                 <th class="p-2 border text-xs bg-slate-100">Categoria</th>
-                ${players.map(p => `<th class="p-2 border text-xs bg-slate-100">${lobbyApp.escapeHTML(p.name)} (${roundPoints?.[p.id] ?? 0})</th>`).join("")}
+                ${players.map(p => `<th class="p-2 border text-xs bg-slate-100">${lobbyApp.escapeHTML(p.name)} (${formatPts(roundPoints?.[p.id] ?? 0)})</th>`).join("")}
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -823,7 +909,7 @@
           <div class="flex flex-wrap gap-2">
             ${sorted.map((p, i) => `
               <span class="px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-200 text-sm font-bold">
-                #${i + 1} ${lobbyApp.escapeHTML(p.name)}: ${p.score || 0} pt
+                #${i + 1} ${lobbyApp.escapeHTML(p.name)}: ${formatPts(p.score || 0)} pt
               </span>
             `).join("")}
           </div>
