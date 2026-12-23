@@ -536,8 +536,8 @@
     ];
     const facesHtml = faces.map(([num, tf]) => {
       const pips = Array.from({ length: 9 }, (_, idx) =>
-        `<div class="pip">${PIP_MAP[num].includes(idx) ? "" : ""}</div>`
-      ).map((html, idx) => PIP_MAP[num].includes(idx) ? `<div class="pip"></div>` : `<div class="pip" style="opacity:0"></div>`).join("");
+        PIP_MAP[num].includes(idx) ? `<div class="pip"></div>` : `<div class="pip" style="opacity:0"></div>`
+      ).join("");
       return `<div class="face face-${num}" style="transform:${tf};">${pips}</div>`;
     }).join("");
     const rot = rolling ? "" : `transform:${FACE_ROTATIONS[value] || FACE_ROTATIONS[1]};`;
@@ -637,6 +637,67 @@
       }
     }
   });
+</script>
+
+<!-- FIX TABELLONE: incolla tutto questo subito prima di </body> -->
+<style>
+  html.tv { height:100%; min-height:0; padding:0; overflow:hidden; }
+  html.tv body { height:100vh; height:100dvh; min-height:0; padding:6px; gap:6px; overflow:hidden; }
+
+  /* barra codice più bassa */
+  html.tv .tv-code-bar { width:100%; flex:none; padding:4px 14px; gap:10px; border-radius:10px; }
+  html.tv .tv-code-label { display:none; }
+  html.tv .code-pill { font-size:clamp(1.2rem,4vh,2.2rem); padding:0 14px; }
+  #fs-btn { display:none; }
+  html.tv #fs-btn { display:block; margin-left:auto; padding:6px 14px; font:700 0.95rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:10px; cursor:pointer; }
+  #fs-btn:focus-visible { outline:3px solid #fde68a; }
+
+  /* il tabellone riempie tutto lo spazio */
+  html.tv #board-view { width:100%; flex:1; min-height:0; }
+  html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(170px,17vw,300px); grid-template-rows:minmax(0,1fr); gap:8px; align-items:stretch; }
+  html.tv .board { width:100%; height:100%; min-height:0; aspect-ratio:auto; gap:3px; padding:4px; border-radius:12px; }
+  html.tv .sidebar { min-height:0; overflow-y:auto; padding:8px; gap:6px; }
+  html.tv .p-card { padding:6px 8px; }
+
+  /* testi che crescono con la casella */
+  html.tv .cell { container-type:size; border-radius:6px; }
+  html.tv .cell .bar { height:14%; min-height:5px; }
+  html.tv .cell-body { justify-content:center; align-items:center; text-align:center; padding:1px 3px; }
+  html.tv .cell-name, html.tv .cell.corner .cell-name { font-size:min(1.3vw,2.1vh); font-size:min(14cqw,23cqh); line-height:1.05; }
+  html.tv .cell-price { color:#1e293b; font-size:min(1vw,1.8vh); font-size:min(12cqw,20cqh); line-height:1.2; }
+
+  /* pedine e case in alto, così non coprono i prezzi */
+  html.tv .cell .tokens { top:1px; bottom:auto; left:2px; flex-wrap:nowrap; gap:0; }
+  html.tv .cell .token { width:min(18cqw,28cqh); height:min(18cqw,28cqh); font-size:min(10cqw,16cqh); margin-right:-4px; }
+  html.tv .cell .building-tag { top:1px; bottom:auto; right:2px; font-size:min(11cqw,17cqh); }
+
+  html.tv .center-panel { min-height:0; overflow:hidden; padding:8px; gap:2vh; }
+  html.tv .banner-text { font-size:clamp(1.1rem,4vh,2.6rem); }
+
+  @media (orientation:portrait) {
+    html.tv .tv-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,3fr) minmax(0,1fr); }
+  }
+</style>
+<script>
+(() => {
+  const view = document.getElementById("board-view");
+  const btn = document.createElement("button");
+  btn.id = "fs-btn";
+  btn.type = "button";
+  const label = () => btn.textContent = document.fullscreenElement ? "Esci da schermo intero" : "⛶ Schermo intero";
+  btn.onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  };
+  document.addEventListener("fullscreenchange", label);
+  label();
+  document.querySelector(".tv-code-bar").insertBefore(btn, document.getElementById("tv-code"));
+
+  // attiva il layout solo quando si vede il tabellone
+  const sync = () => document.documentElement.classList.toggle("tv", view.classList.contains("active"));
+  new MutationObserver(sync).observe(view, { attributes:true, attributeFilter:["class"] });
+  sync();
+})();
 </script>
 </body>
 </html>
