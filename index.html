@@ -19,7 +19,6 @@
     padding: 16px;
   }
 
-  /* Barra Codice TV */
   .tv-code-bar {
     width: min(96vw, 1440px);
     display: flex;
@@ -66,7 +65,6 @@
     box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
   }
 
-  /* Vista 1: QR Hub */
   #qr-view {
     display: flex;
     flex-direction: column;
@@ -113,32 +111,27 @@
   .right a { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
   .right img { max-width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; }
 
-  /* Vista 2: Tabellone TV */
-  #board-view {
-    display: none;
-    width: min(96vw, 1440px);
-  }
+  #board-view { display: none; width: min(96vw, 1440px); }
   #board-view.active { display: block; }
 
   .tv-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 16px;
     align-items: start;
   }
   @media (max-width: 1120px) { .tv-grid { grid-template-columns: 1fr; } }
 
-  /* Tabellone 11x11 proporzionato */
   .board {
     display: grid;
     grid-template-columns: repeat(11, minmax(0, 1fr));
     grid-template-rows: repeat(11, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
     width: min(86vh, 100%);
     aspect-ratio: 1 / 1;
     margin: 0 auto;
-    padding: 10px;
-    border-radius: 22px;
+    padding: 8px;
+    border-radius: 20px;
     border: 3px solid #4fc3ff;
     background: #061329;
     box-shadow: 0 0 36px rgba(30, 120, 255, 0.35);
@@ -147,33 +140,36 @@
   .cell {
     background: #f8fafc;
     color: #0f172a;
-    border-radius: 8px;
+    border-radius: 7px;
     position: relative;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     min-width: 0;
     min-height: 0;
-    border: 1px solid rgba(15, 23, 42, 0.14);
+    border: 1px solid rgba(15, 23, 42, 0.16);
   }
   .cell .bar {
-    height: 22%;
-    min-height: 8px;
+    height: 16%;
+    min-height: 6px;
     width: 100%;
     flex-shrink: 0;
   }
   .cell-body {
     flex: 1;
-    padding: 3px 4px;
+    padding: 2px 3px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
     min-height: 0;
+    gap: 1px;
   }
   .cell-name {
-    font-size: clamp(0.56rem, 0.92vmin, 0.86rem);
-    font-weight: 800;
-    line-height: 1.08;
+    font-size: clamp(0.62rem, 1.05vmin, 0.98rem);
+    font-weight: 850;
+    line-height: 1.04;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -181,59 +177,51 @@
     word-break: break-word;
   }
   .cell-price {
-    font-size: clamp(0.52rem, 0.78vmin, 0.74rem);
-    font-weight: 700;
-    color: #475569;
+    font-size: clamp(0.56rem, 0.86vmin, 0.82rem);
+    font-weight: 800;
+    color: #334155;
     white-space: nowrap;
   }
   .cell.corner {
     background: linear-gradient(145deg, #dbeafe, #bfdbfe);
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 4px;
+    padding: 3px;
   }
-  .cell.corner .cell-name {
-    -webkit-line-clamp: 3;
-    font-size: clamp(0.62rem, 1.02vmin, 0.92rem);
-  }
-
   .tokens {
     position: absolute;
-    left: 3px;
-    bottom: 3px;
+    left: 2px;
+    top: calc(16% + 2px);
     display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
+    flex-wrap: nowrap;
+    gap: 1px;
     z-index: 3;
   }
+  .cell.corner .tokens { top: 2px; }
   .token {
-    width: clamp(14px, 1.8vmin, 22px);
-    height: clamp(14px, 1.8vmin, 22px);
+    width: clamp(14px, 1.9vmin, 22px);
+    height: clamp(14px, 1.9vmin, 22px);
     border-radius: 50%;
     border: 2px solid #ffffff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
     display: grid;
     place-items: center;
-    font-size: 0.62rem;
+    font-size: 0.64rem;
     font-weight: 900;
     color: #fff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   }
   .building-tag {
     position: absolute;
-    right: 3px;
-    bottom: 3px;
+    right: 2px;
+    bottom: 2px;
     z-index: 3;
     background: #0f172a;
     color: #fde68a;
     border-radius: 5px;
-    padding: 1px 4px;
-    font-size: clamp(0.55rem, 0.8vmin, 0.75rem);
+    padding: 0 4px;
+    font-size: clamp(0.58rem, 0.84vmin, 0.78rem);
     font-weight: 800;
   }
 
-  /* Centro tabellone con dadi 3D animati */
   .center-panel {
     grid-column: 2 / 11;
     grid-row: 2 / 11;
@@ -248,13 +236,7 @@
     padding: 20px;
     text-align: center;
   }
-
-  .dice-stage {
-    display: flex;
-    gap: 36px;
-    perspective: 700px;
-    padding: 10px;
-  }
+  .dice-stage { display: flex; gap: 36px; perspective: 700px; padding: 10px; }
   .cube {
     width: clamp(64px, 8.5vmin, 96px);
     height: clamp(64px, 8.5vmin, 96px);
@@ -262,9 +244,7 @@
     transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.22, 1.28, 0.36, 1);
   }
-  .cube.rolling {
-    animation: tumble 0.55s linear infinite;
-  }
+  .cube.rolling { animation: tumble 0.55s linear infinite; }
   @keyframes tumble {
     0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) translateY(0); }
     25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg) translateY(-18px); }
@@ -273,75 +253,38 @@
     100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(360deg) translateY(0); }
   }
   .face {
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background: linear-gradient(145deg, #ffffff, #e2e8f0);
-    border: 2px solid #cbd5e1;
-    border-radius: 16px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 14%;
-    box-shadow: inset 0 0 10px rgba(15, 23, 42, 0.14);
-    backface-visibility: hidden;
+    border: 2px solid #cbd5e1; border-radius: 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 14%; backface-visibility: hidden;
   }
-  .pip {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-  }
+  .pip { width: 100%; height: 100%; display: grid; place-items: center; }
   .pip::after {
-    content: "";
-    width: 66%;
-    height: 66%;
-    border-radius: 50%;
-    background: #0f172a;
-    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
+    content: ""; width: 66%; height: 66%; border-radius: 50%;
+    background: #0f172a; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45);
   }
   .face-1 .pip::after { background: #dc2626; width: 82%; height: 82%; }
 
   .banner-text {
     font-size: clamp(1.15rem, 2.3vmin, 1.8rem);
-    font-weight: 900;
-    color: #f8fafc;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    font-weight: 900; color: #f8fafc;
   }
   .callout {
-    width: min(92%, 520px);
-    padding: 12px 18px;
-    border-radius: 14px;
-    border: 2px solid #fbbf24;
-    background: rgba(251, 191, 36, 0.15);
-    color: #fef3c7;
+    width: min(92%, 520px); padding: 12px 18px; border-radius: 14px;
+    border: 2px solid #fbbf24; background: rgba(251, 191, 36, 0.15); color: #fef3c7;
   }
-  .callout.trade {
-    border-color: #38bdf8;
-    background: rgba(56, 189, 248, 0.16);
-    color: #e0f2fe;
-  }
+  .callout.trade { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
 
-  /* Sidebar giocatori */
   .sidebar {
-    background: #071936;
-    border: 2px solid #4fc3ff;
-    border-radius: 18px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    background: #071936; border: 2px solid #4fc3ff; border-radius: 18px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
   }
   .p-card {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1.5px solid rgba(79, 195, 255, 0.3);
-    border-radius: 14px;
-    padding: 12px;
+    background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(79, 195, 255, 0.3);
+    border-radius: 14px; padding: 12px;
   }
-  .p-card.active {
-    border-color: #fbbf24;
-    background: rgba(251, 191, 36, 0.12);
-    box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
-  }
+  .p-card.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
   .muted { color: #9ad8ff; font-size: 0.9rem; }
 </style>
 </head>
@@ -358,58 +301,25 @@
     <div id="tv-code" class="code-pill">-----</div>
   </div>
 
-  <!-- VISTA 1: QR HUB -->
   <div id="qr-view">
     <div class="led-box">
-      <div class="half left">
-        <h1>DUE!</h1>
-        <p id="sottotitolo-due" class="sottotitolo"></p>
-      </div>
-      <div class="half right">
-        <a href="https://games4family.duckdns.org/DUE">
-          <img id="immagine-due" alt="QR DUE">
-        </a>
-      </div>
+      <div class="half left"><h1>DUE!</h1><p id="sottotitolo-due" class="sottotitolo"></p></div>
+      <div class="half right"><a href="https://games4family.duckdns.org/DUE"><img id="immagine-due" alt="QR DUE"></a></div>
     </div>
-
     <div class="led-box">
-      <div class="half left">
-        <h1>Nomi, Cose, Città</h1>
-        <p id="sottotitolo-ncc" class="sottotitolo"></p>
-      </div>
-      <div class="half right">
-        <a href="https://games4family.duckdns.org/nomi-cose-citt%C3%A0/">
-          <img id="immagine-ncc" alt="QR Nomi, Cose, Città">
-        </a>
-      </div>
+      <div class="half left"><h1>Nomi, Cose, Città</h1><p id="sottotitolo-ncc" class="sottotitolo"></p></div>
+      <div class="half right"><a href="https://games4family.duckdns.org/nomi-cose-citt%C3%A0/"><img id="immagine-ncc" alt="QR Nomi, Cose, Città"></a></div>
     </div>
-
     <div class="led-box">
-      <div class="half left">
-        <h1>Draw Family</h1>
-        <p id="sottotitolo-drow" class="sottotitolo"></p>
-      </div>
-      <div class="half right">
-        <a href="https://drawfamily.duckdns.org/natale/">
-          <img id="immagine-drow" alt="QR Drow Family">
-        </a>
-      </div>
+      <div class="half left"><h1>Draw Family</h1><p id="sottotitolo-drow" class="sottotitolo"></p></div>
+      <div class="half right"><a href="https://drawfamily.duckdns.org/natale/"><img id="immagine-drow" alt="QR Drow Family"></a></div>
     </div>
-
     <div class="led-box">
-      <div class="half left">
-        <h1>Monopoly TV</h1>
-        <p id="sottotitolo-monopoly" class="sottotitolo"></p>
-      </div>
-      <div class="half right">
-        <a id="link-monopoly" href="https://games4family.duckdns.org/monopoly-tv">
-          <img id="immagine-monopoly" alt="QR Monopoly TV">
-        </a>
-      </div>
+      <div class="half left"><h1>Monopoly TV</h1><p id="sottotitolo-monopoly" class="sottotitolo"></p></div>
+      <div class="half right"><a id="link-monopoly" href="https://games4family.duckdns.org/monopoly-tv"><img id="immagine-monopoly" alt="QR Monopoly TV"></a></div>
     </div>
   </div>
 
-  <!-- VISTA 2: TABELLONE DINAMICO -->
   <div id="board-view">
     <div class="tv-grid">
       <div id="board" class="board"></div>
@@ -449,21 +359,10 @@
   const db = getDatabase(initializeApp(firebaseConfig));
 
   const COLORS = ["#ef4444","#3b82f6","#10b981","#f59e0b","#a855f7","#ec4899"];
-  const PIP_MAP = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8]
-  };
+  const PIP_MAP = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
   const FACE_ROTATIONS = {
-    1: "rotateX(0deg) rotateY(0deg)",
-    2: "rotateX(0deg) rotateY(-90deg)",
-    3: "rotateX(-90deg) rotateY(0deg)",
-    4: "rotateX(90deg) rotateY(0deg)",
-    5: "rotateX(0deg) rotateY(90deg)",
-    6: "rotateX(180deg) rotateY(0deg)"
+    1:"rotateX(0deg) rotateY(0deg)", 2:"rotateX(0deg) rotateY(-90deg)", 3:"rotateX(-90deg) rotateY(0deg)",
+    4:"rotateX(90deg) rotateY(0deg)", 5:"rotateX(0deg) rotateY(90deg)", 6:"rotateX(180deg) rotateY(0deg)"
   };
   const TILES = [
     { name:"VIA", type:"corner", color:"#cbd5e1" },
@@ -519,7 +418,11 @@
 
   const roomRef = ref(db, `tv_rooms/${tvCode}`);
   const metaRef = ref(db, `tv_rooms/${tvCode}/meta`);
-  set(metaRef, { code: tvCode, status: "waiting", activeGame: null, createdAt: Date.now() }).then(() => {
+  let sessionId = "s_" + Date.now();
+  let wasPlaying = false;
+  let resetInFlight = false;
+
+  set(metaRef, { code: tvCode, status: "waiting", activeGame: null, sessionId, createdAt: Date.now() }).then(() => {
     document.getElementById("tv-dot").classList.add("online");
     onDisconnect(update(metaRef, { status: "offline" })).catch(() => {});
   });
@@ -527,15 +430,12 @@
   function renderDiceCube(id, value, rolling, sizePx) {
     const half = Math.round(sizePx / 2);
     const faces = [
-      [1, `translateZ(${half}px)`],
-      [2, `rotateY(90deg) translateZ(${half}px)`],
-      [3, `rotateX(90deg) translateZ(${half}px)`],
-      [4, `rotateX(-90deg) translateZ(${half}px)`],
-      [5, `rotateY(-90deg) translateZ(${half}px)`],
-      [6, `rotateX(180deg) translateZ(${half}px)`]
+      [1, `translateZ(${half}px)`], [2, `rotateY(90deg) translateZ(${half}px)`],
+      [3, `rotateX(90deg) translateZ(${half}px)`], [4, `rotateX(-90deg) translateZ(${half}px)`],
+      [5, `rotateY(-90deg) translateZ(${half}px)`], [6, `rotateX(180deg) translateZ(${half}px)`]
     ];
     const facesHtml = faces.map(([num, tf]) => {
-      const pips = Array.from({ length: 9 }, (_, idx) =>
+      const pips = Array.from({length:9}, (_, idx) =>
         PIP_MAP[num].includes(idx) ? `<div class="pip"></div>` : `<div class="pip" style="opacity:0"></div>`
       ).join("");
       return `<div class="face face-${num}" style="transform:${tf};">${pips}</div>`;
@@ -547,6 +447,36 @@
   const qrView = document.getElementById("qr-view");
   const boardView = document.getElementById("board-view");
   let returnTimer = null;
+
+  async function resetMatchForNewSession(playersObj) {
+    if (resetInFlight) return;
+    resetInFlight = true;
+    sessionId = "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+    const updates = {
+      "meta/status": "playing",
+      "meta/activeGame": "monopoly_tv",
+      "meta/sessionId": sessionId,
+      board: {
+        sessionId,
+        properties: {},
+        turnIndex: 0,
+        rolledThisTurn: false,
+        rolling: false,
+        dice: [1, 1],
+        auction: null,
+        tradeOffer: null,
+        banner: "Nuova partita! Pronti al lancio.",
+        lastEvent: ""
+      }
+    };
+    Object.keys(playersObj || {}).forEach((pid) => {
+      updates[`players/${pid}/money`] = 1500;
+      updates[`players/${pid}/pos`] = 0;
+      updates[`players/${pid}/sessionId`] = sessionId;
+    });
+    await update(roomRef, updates).catch(() => {});
+    resetInFlight = false;
+  }
 
   function renderBoard(data, players) {
     const boardState = data?.board || {};
@@ -615,7 +545,8 @@
   onValue(roomRef, (snap) => {
     if (!snap.exists()) return;
     const data = snap.val();
-    const players = Object.entries(data.players || {}).map(([id, p], idx) => ({
+    const playersObj = data.players || {};
+    const players = Object.entries(playersObj).map(([id, p], idx) => ({
       id, color: COLORS[idx % COLORS.length], money: 1500, pos: 0, ...p
     }));
     const status = data.meta?.status || "waiting";
@@ -623,15 +554,27 @@
 
     if (shouldShowBoard) {
       if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
+      if (!wasPlaying && players.length > 0) {
+        wasPlaying = true;
+        resetMatchForNewSession(playersObj);
+        return;
+      }
+      wasPlaying = true;
       qrView.classList.add("hidden");
       boardView.classList.add("active");
       renderBoard(data, players);
     } else {
       document.getElementById("tv-status").textContent = "In attesa di giocatori...";
       if (!returnTimer) {
-        returnTimer = setTimeout(() => {
+        returnTimer = setTimeout(async () => {
+          wasPlaying = false;
           qrView.classList.remove("hidden");
           boardView.classList.remove("active");
+          await update(roomRef, {
+            "meta/status": "waiting",
+            "meta/activeGame": null,
+            board: null
+          }).catch(() => {});
           returnTimer = null;
         }, 3000);
       }
@@ -639,12 +582,9 @@
   });
 </script>
 
-<!-- FIX TABELLONE: incolla tutto questo subito prima di </body> -->
 <style>
   html.tv { height:100%; min-height:0; padding:0; overflow:hidden; }
   html.tv body { height:100vh; height:100dvh; min-height:0; padding:6px; gap:6px; overflow:hidden; }
-
-  /* barra codice più bassa */
   html.tv .tv-code-bar { width:100%; flex:none; padding:4px 14px; gap:10px; border-radius:10px; }
   html.tv .tv-code-label { display:none; }
   html.tv .code-pill { font-size:clamp(1.2rem,4vh,2.2rem); padding:0 14px; }
@@ -652,24 +592,22 @@
   html.tv #fs-btn { display:block; margin-left:auto; padding:6px 14px; font:700 0.95rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:10px; cursor:pointer; }
   #fs-btn:focus-visible { outline:3px solid #fde68a; }
 
-  /* il tabellone riempie tutto lo spazio */
   html.tv #board-view { width:100%; flex:1; min-height:0; }
   html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(170px,17vw,300px); grid-template-rows:minmax(0,1fr); gap:8px; align-items:stretch; }
   html.tv .board { width:100%; height:100%; min-height:0; aspect-ratio:auto; gap:3px; padding:4px; border-radius:12px; }
   html.tv .sidebar { min-height:0; overflow-y:auto; padding:8px; gap:6px; }
   html.tv .p-card { padding:6px 8px; }
 
-  /* testi che crescono con la casella */
   html.tv .cell { container-type:size; border-radius:6px; }
-  html.tv .cell .bar { height:14%; min-height:5px; }
+  html.tv .cell .bar { height:13%; min-height:5px; }
   html.tv .cell-body { justify-content:center; align-items:center; text-align:center; padding:1px 3px; }
-  html.tv .cell-name, html.tv .cell.corner .cell-name { font-size:min(1.3vw,2.1vh); font-size:min(14cqw,23cqh); line-height:1.05; }
-  html.tv .cell-price { color:#1e293b; font-size:min(1vw,1.8vh); font-size:min(12cqw,20cqh); line-height:1.2; }
+  html.tv .cell-name, html.tv .cell.corner .cell-name { font-size:min(1.45vw,2.3vh); font-size:min(16cqw,26cqh); line-height:1.05; }
+  html.tv .cell-price { color:#1e293b; font-size:min(1.1vw,1.9vh); font-size:min(13cqw,22cqh); line-height:1.15; }
 
-  /* pedine e case in alto, così non coprono i prezzi */
-  html.tv .cell .tokens { top:1px; bottom:auto; left:2px; flex-wrap:nowrap; gap:0; }
-  html.tv .cell .token { width:min(18cqw,28cqh); height:min(18cqw,28cqh); font-size:min(10cqw,16cqh); margin-right:-4px; }
-  html.tv .cell .building-tag { top:1px; bottom:auto; right:2px; font-size:min(11cqw,17cqh); }
+  html.tv .cell .tokens { top:calc(13% + 1px); bottom:auto; left:2px; flex-wrap:nowrap; gap:0; }
+  html.tv .cell.corner .tokens { top:1px; }
+  html.tv .cell .token { width:min(19cqw,28cqh); height:min(19cqw,28cqh); font-size:min(11cqw,16cqh); margin-right:-4px; }
+  html.tv .cell .building-tag { top:1px; bottom:auto; right:2px; font-size:min(12cqw,18cqh); }
 
   html.tv .center-panel { min-height:0; overflow:hidden; padding:8px; gap:2vh; }
   html.tv .banner-text { font-size:clamp(1.1rem,4vh,2.6rem); }
@@ -693,7 +631,6 @@
   label();
   document.querySelector(".tv-code-bar").insertBefore(btn, document.getElementById("tv-code"));
 
-  // attiva il layout solo quando si vede il tabellone
   const sync = () => document.documentElement.classList.toggle("tv", view.classList.contains("active"));
   new MutationObserver(sync).observe(view, { attributes:true, attributeFilter:["class"] });
   sync();
