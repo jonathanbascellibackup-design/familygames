@@ -111,8 +111,8 @@
 
   .tv-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 210px;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 6px;
     align-items: stretch;
   }
   @media (max-width: 1020px) { .tv-grid { grid-template-columns: 1fr; } }
@@ -124,14 +124,13 @@
     gap: 1px;
     width: 100%;
     height: 100%;
-    padding: 1px;
+    padding: 0;
     border-radius: 10px;
     border: 2px solid #4fc3ff;
     background: #061329;
   }
 
   .cell {
-    container-type: size;
     background: #f8fafc;
     color: #0f172a;
     border-radius: 4px;
@@ -143,23 +142,22 @@
     min-height: 0;
   }
   .cell.focus-tile { outline: 3px solid #fbbf24; z-index: 4; }
-  .cell .bar { height: 13%; min-height: 5px; width: 100%; flex-shrink: 0; }
+  .cell .bar { height: 15%; min-height: 6px; width: 100%; flex-shrink: 0; }
   .cell-body {
     flex: 1;
-    padding: 1px 2px;
+    padding: 2px 3px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     text-align: center;
     min-height: 0;
-    gap: 1px;
+    gap: 2px;
   }
   .cell-name {
-    font-size: clamp(0.72rem, 1.25vmin, 1.15rem);
-    font-size: min(17cqw, 28cqh);
+    font-size: clamp(0.85rem, 1.45vmin, 1.35rem);
     font-weight: 900;
-    line-height: 1.02;
+    line-height: 1.03;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -167,8 +165,7 @@
     word-break: break-word;
   }
   .cell-price {
-    font-size: clamp(0.56rem, 0.85vmin, 0.8rem);
-    font-size: min(11cqw, 17cqh);
+    font-size: clamp(0.6rem, 0.9vmin, 0.85rem);
     font-weight: 800;
     color: #334155;
     white-space: nowrap;
@@ -176,11 +173,10 @@
   }
   .cell.corner {
     background: linear-gradient(145deg, #dbeafe, #bfdbfe);
-    padding: 2px;
+    padding: 3px;
   }
   .cell.corner .cell-name {
-    font-size: clamp(0.76rem, 1.3vmin, 1.2rem);
-    font-size: min(18cqw, 30cqh);
+    font-size: clamp(0.9rem, 1.55vmin, 1.45rem);
     -webkit-line-clamp: 3;
   }
   .tokens {
@@ -188,16 +184,16 @@
     display: flex; flex-wrap: nowrap; gap: 1px; z-index: 3;
   }
   .token {
-    width: clamp(14px, 2vmin, 24px); height: clamp(14px, 2vmin, 24px);
+    width: clamp(16px, 2.2vmin, 26px); height: clamp(16px, 2.2vmin, 26px);
     border-radius: 50%; border: 2px solid #ffffff;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
     display: grid; place-items: center;
-    font-size: 0.68rem; font-weight: 900; color: #fff;
+    font-size: 0.7rem; font-weight: 900; color: #fff;
   }
   .building-tag {
-    position: absolute; right: 2px; top: calc(13% + 1px); z-index: 3;
-    background: #0f172a; color: #fde68a; border-radius: 4px; padding: 0 3px;
-    font-size: clamp(0.58rem, 0.85vmin, 0.8rem); font-weight: 800;
+    position: absolute; right: 2px; top: calc(15% + 1px); z-index: 3;
+    background: #0f172a; color: #fde68a; border-radius: 4px; padding: 0 4px;
+    font-size: clamp(0.62rem, 0.9vmin, 0.85rem); font-weight: 800;
   }
 
   .center-panel {
@@ -250,14 +246,14 @@
 
   .sidebar {
     background: #071936; border: 2px solid #4fc3ff; border-radius: 10px;
-    padding: 6px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto;
+    padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
   }
   .p-card {
     background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(79, 195, 255, 0.3);
-    border-radius: 8px; padding: 5px 7px;
+    border-radius: 8px; padding: 6px 8px;
   }
   .p-card.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
-  .muted { color: #9ad8ff; font-size: 0.82rem; }
+  .muted { color: #9ad8ff; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -296,8 +292,8 @@
     <div class="tv-grid">
       <div id="board" class="board"></div>
       <aside class="sidebar">
-        <h3 style="font-size:0.95rem;">Giocatori</h3>
-        <div id="players-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+        <h3 style="font-size:1rem;">Giocatori</h3>
+        <div id="players-list" style="display:flex;flex-direction:column;gap:5px;"></div>
         <div id="event-log" class="muted"></div>
       </aside>
     </div>
@@ -461,7 +457,7 @@
       const hotels = owned.filter(pr => pr.hotel).length;
       return `
         <div class="p-card ${activePlayer?.id === p.id ? "active" : ""}">
-          <div style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:0.9rem;">
+          <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:0.92rem;">
             <span class="token" style="background:${p.color}">${(p.name || "?")[0].toUpperCase()}</span>
             <span>${p.name}</span>
           </div>
@@ -560,22 +556,22 @@
 
 <style>
   html.tv { height:100%; min-height:0; padding:0; overflow:hidden; }
-  html.tv body { height:100vh; height:100dvh; min-height:0; padding:1px; gap:1px; overflow:hidden; }
-  html.tv .tv-code-bar { width:100%; flex:none; padding:2px 8px; gap:6px; border-radius:7px; }
+  html.tv body { height:100vh; height:100dvh; min-height:0; padding:2px; gap:2px; overflow:hidden; }
+  html.tv .tv-code-bar { width:100%; flex:none; padding:2px 10px; gap:8px; border-radius:8px; }
   html.tv .tv-code-label { display:none; }
-  html.tv .code-pill { font-size:clamp(1rem,3.4vh,1.9rem); padding:0 10px; }
+  html.tv .code-pill { font-size:clamp(1.1rem,3.5vh,2rem); padding:0 12px; }
   #fs-btn { display:none; }
-  html.tv #fs-btn { display:block; margin-left:auto; padding:3px 10px; font:700 0.88rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:7px; cursor:pointer; }
+  html.tv #fs-btn { display:block; margin-left:auto; padding:4px 12px; font:700 0.9rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:8px; cursor:pointer; }
   #fs-btn:focus-visible { outline:3px solid #fde68a; }
 
   html.tv #board-view { width:100%; flex:1; min-height:0; }
-  html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(112px,10vw,175px); grid-template-rows:minmax(0,1fr); gap:2px; align-items:stretch; }
-  html.tv .board { width:100%; height:100%; min-height:0; gap:1px; padding:1px; border-radius:7px; }
-  html.tv .sidebar { min-height:0; overflow-y:auto; padding:4px; gap:4px; }
-  html.tv .p-card { padding:4px 6px; }
+  html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(140px,13vw,230px); grid-template-rows:minmax(0,1fr); gap:4px; align-items:stretch; }
+  html.tv .board { width:100%; height:100%; min-height:0; gap:1px; padding:0; border-radius:8px; }
+  html.tv .sidebar { min-height:0; overflow-y:auto; padding:6px; gap:5px; }
+  html.tv .p-card { padding:5px 7px; }
 
   @media (orientation:portrait) {
-    html.tv .tv-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,5fr) minmax(0,1fr); }
+    html.tv .tv-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,4fr) minmax(0,1fr); }
   }
 </style>
 <script>
