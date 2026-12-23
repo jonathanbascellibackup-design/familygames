@@ -42,23 +42,14 @@
   .row > * { flex: 1; }
 
   .phone-dice-stage {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 28px;
-    perspective: 600px;
-    padding: 18px 0 22px;
+    display: flex; justify-content: center; align-items: center; gap: 28px;
+    perspective: 600px; padding: 18px 0 22px;
   }
   .cube {
-    width: 68px;
-    height: 68px;
-    position: relative;
-    transform-style: preserve-3d;
+    width: 68px; height: 68px; position: relative; transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.22, 1.28, 0.36, 1);
   }
-  .cube.rolling {
-    animation: tumble 0.55s linear infinite;
-  }
+  .cube.rolling { animation: tumble 0.55s linear infinite; }
   @keyframes tumble {
     0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) translateY(0); }
     25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg) translateY(-14px); }
@@ -67,24 +58,14 @@
     100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(360deg) translateY(0); }
   }
   .face {
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     background: linear-gradient(145deg, #ffffff, #e2e8f0);
-    border: 2px solid #cbd5e1;
-    border-radius: 14px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 14%;
-    backface-visibility: hidden;
+    border: 2px solid #cbd5e1; border-radius: 14px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 14%; backface-visibility: hidden;
   }
   .pip { width: 100%; height: 100%; display: grid; place-items: center; }
-  .pip.on::after {
-    content: "";
-    width: 68%; height: 68%;
-    border-radius: 50%;
-    background: #0f172a;
-  }
+  .pip.on::after { content: ""; width: 68%; height: 68%; border-radius: 50%; background: #0f172a; }
   .face-1 .pip.on::after { background: #dc2626; width: 84%; height: 84%; }
 
   .end-turn-btn {
@@ -93,10 +74,21 @@
     border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
   }
   .overlay {
-    position: fixed; inset: 0; z-index: 30; background: rgba(9,13,22,.96);
+    position: fixed; inset: 0; z-index: 30; background: rgba(9,13,22,.97);
     padding: 20px; display: none; flex-direction: column; justify-content: center; gap: 14px;
   }
   .overlay.open { display: flex; }
+
+  .event-card-box {
+    border-radius: 24px; padding: 26px 20px; text-align: center;
+    border: 3px solid #fde68a; background: linear-gradient(160deg, #1e293b, #0f172a);
+    box-shadow: 0 20px 50px rgba(0,0,0,.55);
+  }
+  .event-card-box.chance { border-color: #fb923c; }
+  .event-card-box.community { border-color: #38bdf8; }
+  .event-tag { font-size: 0.85rem; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: #fde68a; }
+  .event-title { font-size: 1.55rem; font-weight: 950; margin: 12px 0; line-height: 1.2; }
+  .event-sub { color: #cbd5e1; font-size: 0.98rem; margin-bottom: 14px; }
 </style>
 </head>
 <body>
@@ -140,6 +132,20 @@
     </div>
 
     <button class="end-turn-btn" onclick="endTurn()">Termina turno</button>
+  </div>
+
+  <div id="event-card-modal" class="overlay">
+    <div id="event-card-box" class="event-card-box">
+      <div id="ev-deck" class="event-tag">IMPREVISTI</div>
+      <div id="ev-text" class="event-title">Testo carta</div>
+      <div id="ev-sub" class="event-sub"></div>
+      <div id="ev-target-wrap" style="display:none;text-align:left;margin-bottom:14px;">
+        <label style="font-size:.9rem;color:#e2e8f0;">Scegli giocatore bersaglio
+          <select id="sel-ev-target"></select>
+        </label>
+      </div>
+      <button id="btn-ev-action" class="btn-primary" onclick="resolveActiveCard()">Ritira</button>
+    </div>
   </div>
 
   <div id="prop-viewer" class="overlay">
@@ -208,23 +214,16 @@
 
   const PIP_MAP = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
   const FACE_ROTATIONS = {
-    1:"rotateX(0deg) rotateY(0deg)",
-    2:"rotateX(0deg) rotateY(-90deg)",
-    3:"rotateX(-90deg) rotateY(0deg)",
-    4:"rotateX(90deg) rotateY(0deg)",
-    5:"rotateX(0deg) rotateY(90deg)",
-    6:"rotateX(180deg) rotateY(0deg)"
+    1:"rotateX(0deg) rotateY(0deg)", 2:"rotateX(0deg) rotateY(-90deg)", 3:"rotateX(-90deg) rotateY(0deg)",
+    4:"rotateX(90deg) rotateY(0deg)", 5:"rotateX(0deg) rotateY(90deg)", 6:"rotateX(180deg) rotateY(0deg)"
   };
 
   function renderCube(value, rolling) {
     const half = 34;
     const faces = [
-      [1, `translateZ(${half}px)`],
-      [2, `rotateY(90deg) translateZ(${half}px)`],
-      [3, `rotateX(90deg) translateZ(${half}px)`],
-      [4, `rotateX(-90deg) translateZ(${half}px)`],
-      [5, `rotateY(-90deg) translateZ(${half}px)`],
-      [6, `rotateX(180deg) translateZ(${half}px)`]
+      [1, `translateZ(${half}px)`], [2, `rotateY(90deg) translateZ(${half}px)`],
+      [3, `rotateX(90deg) translateZ(${half}px)`], [4, `rotateX(-90deg) translateZ(${half}px)`],
+      [5, `rotateY(-90deg) translateZ(${half}px)`], [6, `rotateX(180deg) translateZ(${half}px)`]
     ];
     const facesHtml = faces.map(([num, tf]) => {
       const pips = Array.from({length:9}, (_, i) =>
@@ -239,12 +238,12 @@
   const TILES = [
     { name:"VIA", type:"corner" },
     { name:"Vicolo Corto", price:60, rent:10, houseCost:50 },
-    { name:"Imprevisti", type:"event" },
+    { name:"Imprevisti", type:"chance" },
     { name:"Vicolo Stretto", price:60, rent:12, houseCost:50 },
     { name:"Tassa", type:"tax", tax:100 },
     { name:"Stazione Sud", price:200, rent:35, houseCost:100 },
     { name:"Bastioni", price:100, rent:18, houseCost:50 },
-    { name:"Probabilità", type:"event" },
+    { name:"Probabilità", type:"community" },
     { name:"Corso Mag.", price:120, rent:22, houseCost:50 },
     { name:"Prigione", type:"corner" },
     { name:"San Carlo", price:140, rent:26, houseCost:100 },
@@ -252,7 +251,7 @@
     { name:"Gonzaga", price:160, rent:32, houseCost:100 },
     { name:"Stazione Ov.", price:200, rent:35, houseCost:100 },
     { name:"Dante", price:180, rent:38, houseCost:100 },
-    { name:"Imprevisti", type:"event" },
+    { name:"Imprevisti", type:"chance" },
     { name:"Raffaello", price:200, rent:42, houseCost:100 },
     { name:"Parcheggio", type:"corner" },
     { name:"Marco Polo", price:220, rent:46, houseCost:150 },
@@ -269,6 +268,29 @@
     { name:"Parco Vitt.", price:400, rent:100, houseCost:200 }
   ];
 
+  const DECKS = {
+    chance: [
+      { id:"jail", text:"Vai in prigione senza passare dal via", kind:"jail", cta:"Vai in prigione", sub:"Niente €200 dal VIA." },
+      { id:"steal_half", text:"Ruba metà del patrimonio di un giocatore a tua scelta", kind:"target_steal_half", cta:"Ruba 50%", sub:"Scegli chi alleggerire." },
+      { id:"swap_wealth", text:"Scambia il tuo patrimonio con quello di un giocatore a tua scelta", kind:"target_swap", cta:"Scambia saldo", sub:"Attenzione al colpo di scena." },
+      { id:"dog_walk", text:"Porta a spasso il cane, salta un turno", kind:"skip_turn", cta:"Salta turno", sub:"Il prossimo giro resti a guardare." },
+      { id:"jail_free", text:"Esci gratis di prigione (puoi conservare questa carta)", kind:"jail_card", cta:"Conserva carta", sub:"Resta nel tuo inventario." },
+      { id:"speeding", text:"Multa per eccesso di velocità: paga €150", kind:"pay", amount:150, cta:"Paga €150", sub:"Piede troppo pesante." },
+      { id:"go_via", text:"Avanza fino al VIA e ritira €200", kind:"go_via", cta:"Ritira €200", sub:"Vai direttamente alla casella 0." },
+      { id:"repairs", text:"Riparazioni sulle tue proprietà: paga €25 per casetta e €100 per albergo", kind:"repairs", cta:"Paga riparazioni", sub:"Calcolato sul tuo tabellone." }
+    ],
+    community: [
+      { id:"birthday", text:"È il tuo compleanno, ciascun giocatore ti regala €100", kind:"birthday", cta:"Ritira regali", sub:"Tutti gli altri versano €100." },
+      { id:"heir", text:"Erediti €400 da un lontano parente", kind:"gain", amount:400, cta:"Ritira €400", sub:"Colpo di fortuna in famiglia." },
+      { id:"heist_double", text:"Ruba il patrimonio di tutti i giocatori e poi raddoppia il tuo", kind:"heist_double", cta:"Colpo grosso!", sub:"Caos totale sul tabellone." },
+      { id:"bank_error", text:"Errore della banca a tuo favore: ritira €200", kind:"gain", amount:200, cta:"Ritira €200", sub:"La banca paga." },
+      { id:"tax_refund", text:"Rimborso dell'imposta sul reddito: ritira €100", kind:"gain", amount:100, cta:"Ritira €100", sub:"Agenzia gentile." },
+      { id:"school_fee", text:"Tassa scolastica: paga €100", kind:"pay", amount:100, cta:"Paga €100", sub:"Retta salata." },
+      { id:"charity", text:"Contributo per la beneficenza: paga €50", kind:"pay", amount:50, cta:"Paga €50", sub:"Buona azione." },
+      { id:"jail_free_c", text:"Esci gratis di prigione (puoi conservare questa carta)", kind:"jail_card", cta:"Conserva carta", sub:"Resta nel tuo inventario." }
+    ]
+  };
+
   const playerId = "p_" + Math.random().toString(36).slice(2, 9);
   let roomCode = "", roomData = null, pvIndex = 0;
   let afkTimer = null, graceInterval = null;
@@ -284,7 +306,7 @@
     roomCode = code;
     const activeSession = snap.val()?.meta?.sessionId || snap.val()?.board?.sessionId || null;
     const pRef = ref(db, `tv_rooms/${code}/players/${playerId}`);
-    await set(pRef, { name, money: 1500, pos: 0, sessionId: activeSession, joinedAt: Date.now() });
+    await set(pRef, { name, money: 1500, pos: 0, jailCards: 0, skipTurns: 0, inJail: false, sessionId: activeSession, joinedAt: Date.now() });
     onDisconnect(pRef).remove();
     document.getElementById("join-card").style.display = "none";
     document.getElementById("play-card").style.display = "block";
@@ -295,7 +317,7 @@
       const me = roomData?.players?.[playerId];
       if (currentSession && me && me.sessionId && me.sessionId !== currentSession) {
         await update(ref(db, `tv_rooms/${code}/players/${playerId}`), {
-          money: 1500, pos: 0, sessionId: currentSession
+          money: 1500, pos: 0, jailCards: 0, skipTurns: 0, inJail: false, sessionId: currentSession
         });
         return;
       }
@@ -336,10 +358,7 @@
       graceInterval = setInterval(async () => {
         left -= 1;
         label.textContent = `${left}s`;
-        if (left <= 0) {
-          clearAfkTimers();
-          await kickSelf();
-        }
+        if (left <= 0) { clearAfkTimers(); await kickSelf(); }
       }, 1000);
     }, 60000);
   }
@@ -351,14 +370,10 @@
     const wasTurn = isMyTurn();
     const arr = getPlayersArr().filter(p => p.id !== playerId);
     await remove(ref(db, `tv_rooms/${roomCode}/players/${playerId}`));
-    const auc = roomData?.board?.auction;
-    if (auc?.eligible) {
-      await update(ref(db, `tv_rooms/${roomCode}/board/auction`), { eligible: auc.eligible.filter(id => id !== playerId) });
-    }
     if (wasTurn && arr.length > 0) {
       const nextIdx = (roomData?.board?.turnIndex || 0) % arr.length;
       await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        turnIndex: nextIdx, rolledThisTurn: false, banner: `Giocatore rimosso per AFK · Turno di ${arr[nextIdx].name}`
+        turnIndex: nextIdx, rolledThisTurn: false, activeCard: null, banner: `Giocatore rimosso per AFK · Turno di ${arr[nextIdx].name}`
       });
     }
     location.reload();
@@ -368,28 +383,51 @@
     const me = roomData?.players?.[playerId];
     if (!me) return;
     document.getElementById("hud-money").textContent = `€${me.money ?? 1500}`;
-    document.getElementById("hud-info").textContent = `${roomCode} · ${me.name}`;
+    document.getElementById("hud-info").textContent = `${roomCode} · ${me.name}${me.jailCards ? ` · 🎟️${me.jailCards}` : ""}`;
 
     const board = roomData?.board || {};
     const dice = board.dice || [1, 1];
     const rolling = !!board.rolling;
     document.getElementById("phone-dice-stage").innerHTML = renderCube(dice[0], rolling) + renderCube(dice[1], rolling);
 
+    const activeCard = board.activeCard;
+    const cardModal = document.getElementById("event-card-modal");
+    if (activeCard && activeCard.ownerId === playerId) {
+      const box = document.getElementById("event-card-box");
+      box.className = `event-card-box ${activeCard.deck}`;
+      document.getElementById("ev-deck").textContent = activeCard.deck === "chance" ? "IMPREVISTI" : "PROBABILITÀ";
+      document.getElementById("ev-text").textContent = activeCard.text;
+      document.getElementById("ev-sub").textContent = activeCard.sub || "";
+
+      const needsTarget = activeCard.kind === "target_steal_half" || activeCard.kind === "target_swap";
+      const targetWrap = document.getElementById("ev-target-wrap");
+      targetWrap.style.display = needsTarget ? "block" : "none";
+      if (needsTarget) {
+        const others = getPlayersArr().filter(p => p.id !== playerId);
+        document.getElementById("sel-ev-target").innerHTML = others.map(p =>
+          `<option value="${p.id}">${p.name} (€${p.money ?? 1500})</option>`
+        ).join("");
+      }
+      document.getElementById("btn-ev-action").textContent = activeCard.cta || "Conferma";
+      cardModal.classList.add("open");
+    } else {
+      cardModal.classList.remove("open");
+    }
+
     const myTurn = isMyTurn();
     document.getElementById("turn-banner").textContent = myTurn ? "È IL TUO TURNO!" : "In attesa del turno...";
-    document.getElementById("btn-roll").disabled = !myTurn || !!board.rolledThisTurn || rolling;
+    document.getElementById("btn-roll").disabled = !myTurn || !!board.rolledThisTurn || rolling || !!activeCard;
 
     const tile = TILES[me.pos || 0];
     const prop = board.properties?.[me.pos || 0];
-    const canBuy = myTurn && board.rolledThisTurn && tile?.price && !prop?.owner && !board.auction;
+    const canBuy = myTurn && board.rolledThisTurn && tile?.price && !prop?.owner && !board.auction && !activeCard;
     document.getElementById("buy-auction-row").style.display = canBuy ? "flex" : "none";
 
     const auc = board.auction;
     const aucCard = document.getElementById("auction-card");
     if (auc && (!auc.eligible || auc.eligible.includes(playerId))) {
       aucCard.style.display = "block";
-      document.getElementById("auction-desc").textContent =
-        `${TILES[auc.tileIndex]?.name} · Base €${auc.minBid} · Pareggi: ${auc.ties || 0}/2`;
+      document.getElementById("auction-desc").textContent = `${TILES[auc.tileIndex]?.name} · Base €${auc.minBid}`;
     } else {
       aucCard.style.display = "none";
     }
@@ -397,8 +435,7 @@
     const trade = board.tradeOffer;
     const tradeModal = document.getElementById("trade-modal");
     if (trade && trade.buyerId === playerId) {
-      document.getElementById("trade-text").textContent =
-        `${trade.sellerName} vuole venderti ${TILES[trade.tileIndex]?.name} per €${trade.price}.`;
+      document.getElementById("trade-text").textContent = `${trade.sellerName} vuole venderti ${TILES[trade.tileIndex]?.name} per €${trade.price}.`;
       tradeModal.classList.add("open");
     } else {
       tradeModal.classList.remove("open");
@@ -410,14 +447,21 @@
   }
 
   function getOwnedTileIds() {
-    return Object.entries(roomData?.board?.properties || {})
-      .filter(([,v]) => v.owner === playerId).map(([k]) => Number(k));
+    return Object.entries(roomData?.board?.properties || {}).filter(([,v]) => v.owner === playerId).map(([k]) => Number(k));
   }
 
   window.rollDice = async () => {
     clearAfkTimers();
     if (!isMyTurn()) return;
     const me = roomData.players[playerId];
+    if ((me.skipTurns || 0) > 0) {
+      await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { skipTurns: me.skipTurns - 1 });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), {
+        rolledThisTurn: true, banner: `${me.name} salta il turno (a spasso col cane)!`, lastEvent: `${me.name} ha saltato il turno.`
+      });
+      return;
+    }
+
     await update(ref(db, `tv_rooms/${roomCode}/board`), { rolling: true, banner: `${me.name} sta lanciando...` });
     await new Promise(r => setTimeout(r, 850));
     const d1 = 1 + Math.floor(Math.random() * 6);
@@ -428,22 +472,111 @@
 
     const tile = TILES[newPos];
     let lastEvent = `${me.name} ha fatto ${d1 + d2} (${tile.name})`;
-    const prop = roomData?.board?.properties?.[newPos];
-    if (tile.type === "tax") {
+    let activeCard = null;
+
+    if (tile.type === "chance" || tile.type === "community") {
+      const deck = DECKS[tile.type];
+      const drawn = deck[Math.floor(Math.random() * deck.length)];
+      activeCard = { ...drawn, deck: tile.type, ownerId: playerId, ownerName: me.name };
+    } else if (tile.type === "tax") {
       money -= tile.tax;
       lastEvent += ` · Tassa -€${tile.tax}`;
-    } else if (prop?.owner && prop.owner !== playerId) {
-      const rent = tile.rent * (prop.hotel ? 5 : 1 + (prop.houses || 0));
-      money -= rent;
-      const ownerMoney = (roomData.players[prop.owner]?.money ?? 1500) + rent;
-      await update(ref(db, `tv_rooms/${roomCode}/players/${prop.owner}`), { money: ownerMoney });
-      lastEvent += ` · Affitto €${rent}`;
+    } else {
+      const prop = roomData?.board?.properties?.[newPos];
+      if (prop?.owner && prop.owner !== playerId) {
+        const rent = tile.rent * (prop.hotel ? 5 : 1 + (prop.houses || 0));
+        money -= rent;
+        const ownerMoney = (roomData.players[prop.owner]?.money ?? 1500) + rent;
+        await update(ref(db, `tv_rooms/${roomCode}/players/${prop.owner}`), { money: ownerMoney });
+        lastEvent += ` · Affitto €${rent}`;
+      }
     }
 
     await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { pos: newPos, money });
     await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      dice: [d1, d2], rolling: false, rolledThisTurn: true, banner: tile.name, lastEvent
+      dice: [d1, d2], rolling: false, rolledThisTurn: true, activeCard, banner: tile.name, lastEvent
     });
+  };
+
+  window.resolveActiveCard = async () => {
+    const card = roomData?.board?.activeCard;
+    if (!card || card.ownerId !== playerId) return;
+    const players = roomData.players || {};
+    const me = players[playerId];
+    let myMoney = me.money ?? 1500;
+    let myPos = me.pos ?? 0;
+    let myJailCards = me.jailCards ?? 0;
+    let mySkip = me.skipTurns ?? 0;
+    let myJail = !!me.inJail;
+    const playerUpdates = {};
+    let log = card.text;
+
+    if (card.kind === "gain") {
+      myMoney += card.amount;
+    } else if (card.kind === "pay") {
+      myMoney -= card.amount;
+    } else if (card.kind === "go_via") {
+      myPos = 0; myMoney += 200;
+    } else if (card.kind === "jail") {
+      myPos = 9; myJail = true;
+    } else if (card.kind === "jail_card") {
+      myJailCards += 1;
+    } else if (card.kind === "skip_turn") {
+      mySkip += 1;
+    } else if (card.kind === "repairs") {
+      const owned = Object.values(roomData?.board?.properties || {}).filter(pr => pr.owner === playerId);
+      const cost = owned.reduce((s, pr) => s + (pr.houses || 0) * 25 + (pr.hotel ? 100 : 0), 0);
+      myMoney -= cost;
+      log = `${me.name}: riparazioni per €${cost}`;
+    } else if (card.kind === "birthday") {
+      let total = 0;
+      Object.entries(players).forEach(([pid, p]) => {
+        if (pid !== playerId) {
+          const gift = Math.min(100, Math.max(0, p.money ?? 0));
+          playerUpdates[`${pid}/money`] = (p.money ?? 1500) - gift;
+          total += gift;
+        }
+      });
+      myMoney += total;
+      log = `${me.name} riceve €${total} di compleanno`;
+    } else if (card.kind === "heist_double") {
+      let loot = 0;
+      Object.entries(players).forEach(([pid, p]) => {
+        if (pid !== playerId) {
+          loot += (p.money ?? 0);
+          playerUpdates[`${pid}/money`] = 0;
+        }
+      });
+      myMoney = (myMoney + loot) * 2;
+      log = `${me.name} ruba €${loot} a tutti e raddoppia a €${myMoney}!`;
+    } else if (card.kind === "target_steal_half") {
+      const tid = document.getElementById("sel-ev-target").value;
+      const target = players[tid];
+      if (target) {
+        const stolen = Math.floor((target.money ?? 0) / 2);
+        playerUpdates[`${tid}/money`] = (target.money ?? 0) - stolen;
+        myMoney += stolen;
+        log = `${me.name} ruba €${stolen} a ${target.name}`;
+      }
+    } else if (card.kind === "target_swap") {
+      const tid = document.getElementById("sel-ev-target").value;
+      const target = players[tid];
+      if (target) {
+        const tMoney = target.money ?? 0;
+        playerUpdates[`${tid}/money`] = myMoney;
+        myMoney = tMoney;
+        log = `${me.name} scambia il patrimonio con ${target.name}`;
+      }
+    }
+
+    playerUpdates[`${playerId}/money`] = myMoney;
+    playerUpdates[`${playerId}/pos`] = myPos;
+    playerUpdates[`${playerId}/jailCards`] = myJailCards;
+    playerUpdates[`${playerId}/skipTurns`] = mySkip;
+    playerUpdates[`${playerId}/inJail`] = myJail;
+
+    await update(ref(db, `tv_rooms/${roomCode}/players`), playerUpdates);
+    await update(ref(db, `tv_rooms/${roomCode}/board`), { activeCard: null, lastEvent: log });
   };
 
   window.buyTile = async () => {
@@ -451,9 +584,7 @@
     const tile = TILES[me.pos || 0];
     if (!tile?.price || (me.money ?? 1500) < tile.price) return alert("Fondi insufficienti");
     await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { money: (me.money ?? 1500) - tile.price });
-    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${me.pos}`), {
-      owner: playerId, houses: 0, hotel: false, boughtPrice: tile.price
-    });
+    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${me.pos}`), { owner: playerId, houses: 0, hotel: false, boughtPrice: tile.price });
     await update(ref(db, `tv_rooms/${roomCode}/board`), { lastEvent: `${me.name} ha acquistato ${tile.name}` });
   };
 
@@ -472,7 +603,6 @@
     const meMoney = roomData.players[playerId]?.money ?? 1500;
     const val = Math.max(0, Number(document.getElementById("in-bid").value || 0));
     if (val > meMoney) return alert(`Non puoi offrire più del tuo saldo (€${meMoney})`);
-
     await set(ref(db, `tv_rooms/${roomCode}/board/auction/bids/${playerId}`), val);
     const snap = await get(ref(db, `tv_rooms/${roomCode}/board/auction`));
     const cur = snap.val();
@@ -485,55 +615,38 @@
     const eligible = auc.eligible || [];
     const valid = eligible.filter(id => (auc.bids?.[id] ?? 0) >= auc.minBid);
     if (valid.length === 0) {
-      await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        auction: null, lastEvent: `Asta deserta: ${TILES[auc.tileIndex].name} resta al gioco.`
-      });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `Asta deserta: ${TILES[auc.tileIndex].name} resta al gioco.` });
       return;
     }
     const maxBid = Math.max(...valid.map(id => auc.bids[id]));
     const winners = valid.filter(id => auc.bids[id] === maxBid);
-
     let winnerId = winners[0];
     if (winners.length > 1) {
       const ties = (auc.ties || 0) + 1;
       if (ties < 2) {
-        await update(ref(db, `tv_rooms/${roomCode}/board/auction`), {
-          ties, eligible: winners, bids: {}, minBid: maxBid
-        });
+        await update(ref(db, `tv_rooms/${roomCode}/board/auction`), { ties, eligible: winners, bids: {}, minBid: maxBid });
         return;
       }
       const sorted = [...winners].sort((a, b) => (roomData.players[a]?.money ?? 0) - (roomData.players[b]?.money ?? 0));
       if ((roomData.players[sorted[0]]?.money ?? 0) === (roomData.players[sorted[1]]?.money ?? 0)) {
-        await update(ref(db, `tv_rooms/${roomCode}/board`), {
-          auction: null, lastEvent: `Pareggio anche sul budget: ${TILES[auc.tileIndex].name} resta al gioco.`
-        });
+        await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `Pareggio anche sul budget: ${TILES[auc.tileIndex].name} resta al gioco.` });
         return;
       }
       winnerId = sorted[0];
     }
-
     const wPlayer = roomData.players[winnerId];
     await update(ref(db, `tv_rooms/${roomCode}/players/${winnerId}`), { money: (wPlayer.money ?? 1500) - maxBid });
     if (auc.sellerId) {
       const seller = roomData.players[auc.sellerId];
       await update(ref(db, `tv_rooms/${roomCode}/players/${auc.sellerId}`), { money: (seller.money ?? 1500) + maxBid });
     }
-    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${auc.tileIndex}`), {
-      owner: winnerId, houses: 0, hotel: false, boughtPrice: maxBid
-    });
-    await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      auction: null, lastEvent: `${wPlayer.name} vince l'asta di ${TILES[auc.tileIndex].name} per €${maxBid}`
-    });
+    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${auc.tileIndex}`), { owner: winnerId, houses: 0, hotel: false, boughtPrice: maxBid });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `${wPlayer.name} vince l'asta di ${TILES[auc.tileIndex].name} per €${maxBid}` });
   }
 
   window.openPropViewer = (idx) => { pvIndex = idx; renderPropViewer(); document.getElementById("prop-viewer").classList.add("open"); };
   window.closePropViewer = () => document.getElementById("prop-viewer").classList.remove("open");
-  window.stepProp = (d) => {
-    const ids = getOwnedTileIds();
-    if (!ids.length) return;
-    pvIndex = (pvIndex + d + ids.length) % ids.length;
-    renderPropViewer();
-  };
+  window.stepProp = (d) => { const ids = getOwnedTileIds(); if (!ids.length) return; pvIndex = (pvIndex + d + ids.length) % ids.length; renderPropViewer(); };
 
   function renderPropViewer() {
     const ids = getOwnedTileIds();
@@ -544,8 +657,7 @@
     document.getElementById("pv-counter").textContent = `${(pvIndex % ids.length) + 1} / ${ids.length}`;
     document.getElementById("pv-name").textContent = tile.name;
     document.getElementById("pv-stats").textContent = `Casette: ${prop.houses || 0} · Albergo: ${prop.hotel ? "Sì" : "No"} · Costo: €${tile.houseCost || 50}`;
-    const sel = document.getElementById("sel-buyer");
-    sel.innerHTML = getPlayersArr().filter(p => p.id !== playerId).map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    document.getElementById("sel-buyer").innerHTML = getPlayersArr().filter(p => p.id !== playerId).map(p => `<option value="${p.id}">${p.name}</option>`).join("");
   }
 
   window.addHouse = async () => {
@@ -578,8 +690,7 @@
     const tile = TILES[tileId];
     const prop = roomData.board.properties[tileId];
     const buildingUnits = (prop.houses || 0) + (prop.hotel ? 5 : 0);
-    const totalValue = (prop.boughtPrice || tile.price || 100) + buildingUnits * (tile.houseCost || 50);
-    const refund = Math.round(totalValue * 0.9);
+    const refund = Math.round(((prop.boughtPrice || tile.price || 100) + buildingUnits * (tile.houseCost || 50)) * 0.9);
     const me = roomData.players[playerId];
     await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { money: (me.money ?? 1500) + refund });
     await set(ref(db, `tv_rooms/${roomCode}/board/properties/${tileId}`), null);
@@ -592,14 +703,7 @@
     const price = Number(document.getElementById("in-trade-price").value || 0);
     if (!buyerId || price <= 0) return alert("Seleziona acquirente e prezzo valido");
     await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      tradeOffer: {
-        tileIndex: tileId,
-        sellerId: playerId,
-        sellerName: roomData.players[playerId].name,
-        buyerId,
-        buyerName: roomData.players[buyerId].name,
-        price
-      }
+      tradeOffer: { tileIndex: tileId, sellerId: playerId, sellerName: roomData.players[playerId].name, buyerId, buyerName: roomData.players[buyerId].name, price }
     });
     closePropViewer();
   };
@@ -612,19 +716,11 @@
       const seller = roomData.players[trade.sellerId];
       if ((buyer.money ?? 1500) < trade.price) return alert("Non hai abbastanza soldi per accettare");
       await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { money: (buyer.money ?? 1500) - trade.price });
-      if (seller) {
-        await update(ref(db, `tv_rooms/${roomCode}/players/${trade.sellerId}`), { money: (seller.money ?? 1500) + trade.price });
-      }
-      await update(ref(db, `tv_rooms/${roomCode}/board/properties/${trade.tileIndex}`), {
-        owner: playerId, boughtPrice: trade.price
-      });
-      await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        tradeOffer: null, lastEvent: `${buyer.name} ha accettato ${TILES[trade.tileIndex].name} per €${trade.price}`
-      });
+      if (seller) await update(ref(db, `tv_rooms/${roomCode}/players/${trade.sellerId}`), { money: (seller.money ?? 1500) + trade.price });
+      await update(ref(db, `tv_rooms/${roomCode}/board/properties/${trade.tileIndex}`), { owner: playerId, boughtPrice: trade.price });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), { tradeOffer: null, lastEvent: `${buyer.name} ha accettato ${TILES[trade.tileIndex].name} per €${trade.price}` });
     } else {
-      await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        tradeOffer: null, lastEvent: `Proposta rifiutata per ${TILES[trade.tileIndex].name}`
-      });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), { tradeOffer: null, lastEvent: `Proposta rifiutata per ${TILES[trade.tileIndex].name}` });
     }
   };
 
@@ -641,12 +737,10 @@
 
   window.endTurn = async () => {
     clearAfkTimers();
-    if (!isMyTurn()) return;
+    if (!isMyTurn() || roomData?.board?.activeCard) return;
     const arr = getPlayersArr();
     const nextIdx = ((roomData?.board?.turnIndex || 0) + 1) % Math.max(1, arr.length);
-    await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      turnIndex: nextIdx, rolledThisTurn: false, banner: `Turno di ${arr[nextIdx]?.name || ""}`
-    });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), { turnIndex: nextIdx, rolledThisTurn: false, banner: `Turno di ${arr[nextIdx]?.name || ""}` });
   };
 </script>
 </body>
