@@ -272,6 +272,36 @@
   .tv-card-deck { font-size: clamp(1.1rem, 2.2vw, 1.6rem); font-weight: 900; letter-spacing: 0.22em; color: #fde68a; }
   .tv-card-text { font-size: clamp(2rem, 4.6vw, 3.5rem); font-weight: 950; line-height: 1.12; margin: 18px 0; color: #fff; }
   .tv-card-who { font-size: clamp(1.1rem, 2.2vw, 1.6rem); color: #9ad8ff; font-weight: 800; }
+
+  .apk-footer {
+    width: 100%;
+    max-width: 940px;
+    margin: 10px auto 18px;
+    display: flex;
+    justify-content: center;
+  }
+  .apk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-radius: 14px;
+    border: 2px solid #34d399;
+    background: linear-gradient(135deg, #064e3b, #065f46);
+    color: #ecfdf5;
+    font-weight: 800;
+    font-size: 1rem;
+    text-decoration: none;
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
+  }
+  .apk-btn:hover { filter: brightness(1.08); }
+  .apk-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+  html.in-iframe .apk-footer,
+  html.is-app .apk-footer,
+  html.tv .apk-footer {
+    display: none !important;
+  }
 </style>
 </head>
 <body>
@@ -324,6 +354,19 @@
       <div id="tv-card-who" class="tv-card-who"></div>
     </div>
   </div>
+
+  <footer class="apk-footer" aria-label="Download applicazione Android">
+    <a
+      class="apk-btn"
+      href="https://drive.google.com/uc?export=download&id=1VNzfUP8yPG37uWP94HMLvGz-gP2lgVgn"
+      rel="noopener noreferrer"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+      </svg>
+      <span>Scarica APK Android (games4family.apk)</span>
+    </a>
+  </footer>
 
 <script>
   document.getElementById("sottotitolo-due").textContent = "Variante di UNO con effetti a catena, scambi mano e mazzi modificati";
@@ -639,62 +682,13 @@
   const sync = () => document.documentElement.classList.toggle("tv", view.classList.contains("active"));
   new MutationObserver(sync).observe(view, { attributes:true, attributeFilter:["class"] });
   sync();
+
+  let inIframe = false;
+  try { inIframe = window.self !== window.top; } catch { inIframe = true; }
+  const isAppParam = new URLSearchParams(location.search).get("app") === "1";
+  document.documentElement.classList.toggle("in-iframe", inIframe);
+  document.documentElement.classList.toggle("is-app", isAppParam);
 })();
 </script>
-<style>
-  .apk-footer {
-    width: 100%;
-    max-width: 940px;
-    margin: 10px auto 18px;
-    display: flex;
-    justify-content: center;
-  }
-  .apk-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 20px;
-    border-radius: 14px;
-    border: 2px solid #34d399;
-    background: linear-gradient(135deg, #064e3b, #065f46);
-    color: #ecfdf5;
-    font-weight: 800;
-    font-size: 1rem;
-    text-decoration: none;
-    box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
-  }
-  .apk-btn:hover { filter: brightness(1.08); }
-  .apk-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
-
-  /* Nascosto se caricato dentro un iframe o con ?app=1 */
-  html.in-iframe .apk-footer,
-  html.is-app .apk-footer {
-    display: none !important;
-  }
-</style>
-
-<footer class="apk-footer" aria-label="Download applicazione Android">
-  <a class="apk-btn" href="./games4family.apk" download="games4family.apk">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
-    </svg>
-    <span>Scarica APK Android (games4family.apk)</span>
-  </a>
-</footer>
-
-<script>
-  (() => {
-    let inIframe = false;
-    try {
-      inIframe = window.self !== window.top;
-    } catch {
-      inIframe = true;
-    }
-    const isAppParam = new URLSearchParams(location.search).get("app") === "1";
-    document.documentElement.classList.toggle("in-iframe", inIframe);
-    document.documentElement.classList.toggle("is-app", isAppParam);
-  })();
-</script>
-
 </body>
 </html>
