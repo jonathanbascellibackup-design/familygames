@@ -41,7 +41,6 @@
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .row > * { flex: 1; }
 
-  /* Dadi 3D sul telefono */
   .phone-dice-stage {
     display: flex;
     justify-content: center;
@@ -283,14 +282,23 @@
     const snap = await get(ref(db, `tv_rooms/${code}`));
     if (!snap.exists()) return alert("Codice TV non trovato");
     roomCode = code;
+    const activeSession = snap.val()?.meta?.sessionId || snap.val()?.board?.sessionId || null;
     const pRef = ref(db, `tv_rooms/${code}/players/${playerId}`);
-    await set(pRef, { name, money: 1500, pos: 0, joinedAt: Date.now() });
+    await set(pRef, { name, money: 1500, pos: 0, sessionId: activeSession, joinedAt: Date.now() });
     onDisconnect(pRef).remove();
     document.getElementById("join-card").style.display = "none";
     document.getElementById("play-card").style.display = "block";
-    onValue(ref(db, `tv_rooms/${code}`), (s) => {
+    onValue(ref(db, `tv_rooms/${code}`), async (s) => {
       if (!s.exists()) return;
       roomData = s.val();
+      const currentSession = roomData?.meta?.sessionId || roomData?.board?.sessionId;
+      const me = roomData?.players?.[playerId];
+      if (currentSession && me && me.sessionId && me.sessionId !== currentSession) {
+        await update(ref(db, `tv_rooms/${code}/players/${playerId}`), {
+          money: 1500, pos: 0, sessionId: currentSession
+        });
+        return;
+      }
       renderPhone();
       syncAfkTimer();
     });
