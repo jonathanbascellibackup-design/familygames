@@ -111,8 +111,8 @@
 
   .tv-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 260px;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 4px;
     align-items: stretch;
   }
   @media (max-width: 1020px) { .tv-grid { grid-template-columns: 1fr; } }
@@ -121,16 +121,17 @@
     display: grid;
     grid-template-columns: repeat(11, minmax(0, 1fr));
     grid-template-rows: repeat(11, minmax(0, 1fr));
-    gap: 2px;
+    gap: 1px;
     width: 100%;
     height: 100%;
-    padding: 3px;
-    border-radius: 12px;
+    padding: 1px;
+    border-radius: 10px;
     border: 2px solid #4fc3ff;
     background: #061329;
   }
 
   .cell {
+    container-type: size;
     background: #f8fafc;
     color: #0f172a;
     border-radius: 4px;
@@ -142,7 +143,7 @@
     min-height: 0;
   }
   .cell.focus-tile { outline: 3px solid #fbbf24; z-index: 4; }
-  .cell .bar { height: 26%; min-height: 6px; width: 100%; flex-shrink: 0; }
+  .cell .bar { height: 13%; min-height: 5px; width: 100%; flex-shrink: 0; }
   .cell-body {
     flex: 1;
     padding: 1px 2px;
@@ -152,33 +153,56 @@
     align-items: center;
     text-align: center;
     min-height: 0;
+    gap: 1px;
   }
-  .cell-price { font-size: clamp(0.7rem, 1.15vmin, 1.05rem); font-weight: 900; color: #0f172a; white-space: nowrap; }
+  .cell-name {
+    font-size: clamp(0.72rem, 1.25vmin, 1.15rem);
+    font-size: min(17cqw, 28cqh);
+    font-weight: 900;
+    line-height: 1.02;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .cell-price {
+    font-size: clamp(0.56rem, 0.85vmin, 0.8rem);
+    font-size: min(11cqw, 17cqh);
+    font-weight: 800;
+    color: #334155;
+    white-space: nowrap;
+    line-height: 1.05;
+  }
   .cell.corner {
     background: linear-gradient(145deg, #dbeafe, #bfdbfe);
-    font-size: clamp(0.68rem, 1.1vmin, 1rem);
-    font-weight: 900;
+    padding: 2px;
+  }
+  .cell.corner .cell-name {
+    font-size: clamp(0.76rem, 1.3vmin, 1.2rem);
+    font-size: min(18cqw, 30cqh);
+    -webkit-line-clamp: 3;
   }
   .tokens {
     position: absolute; left: 2px; bottom: 2px;
     display: flex; flex-wrap: nowrap; gap: 1px; z-index: 3;
   }
   .token {
-    width: clamp(16px, 2.2vmin, 26px); height: clamp(16px, 2.2vmin, 26px);
+    width: clamp(14px, 2vmin, 24px); height: clamp(14px, 2vmin, 24px);
     border-radius: 50%; border: 2px solid #ffffff;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
     display: grid; place-items: center;
-    font-size: 0.7rem; font-weight: 900; color: #fff;
+    font-size: 0.68rem; font-weight: 900; color: #fff;
   }
   .building-tag {
-    position: absolute; right: 2px; top: calc(26% + 1px); z-index: 3;
-    background: #0f172a; color: #fde68a; border-radius: 4px; padding: 0 4px;
-    font-size: clamp(0.62rem, 0.9vmin, 0.85rem); font-weight: 800;
+    position: absolute; right: 2px; top: calc(13% + 1px); z-index: 3;
+    background: #0f172a; color: #fde68a; border-radius: 4px; padding: 0 3px;
+    font-size: clamp(0.58rem, 0.85vmin, 0.8rem); font-weight: 800;
   }
 
   .center-panel {
     grid-column: 2 / 11; grid-row: 2 / 11;
-    border-radius: 10px;
+    border-radius: 8px;
     border: 2px solid rgba(79, 195, 255, 0.45);
     background: radial-gradient(circle at 50% 25%, #16488f 0%, #091d3f 65%, #050f24 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -225,15 +249,15 @@
   .callout.trade { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
 
   .sidebar {
-    background: #071936; border: 2px solid #4fc3ff; border-radius: 12px;
-    padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    background: #071936; border: 2px solid #4fc3ff; border-radius: 10px;
+    padding: 6px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto;
   }
   .p-card {
     background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(79, 195, 255, 0.3);
-    border-radius: 10px; padding: 8px 10px;
+    border-radius: 8px; padding: 5px 7px;
   }
   .p-card.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
-  .muted { color: #9ad8ff; font-size: 0.88rem; }
+  .muted { color: #9ad8ff; font-size: 0.82rem; }
 </style>
 </head>
 <body>
@@ -272,8 +296,8 @@
     <div class="tv-grid">
       <div id="board" class="board"></div>
       <aside class="sidebar">
-        <h3 style="font-size:1rem;">Giocatori</h3>
-        <div id="players-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <h3 style="font-size:0.95rem;">Giocatori</h3>
+        <div id="players-list" style="display:flex;flex-direction:column;gap:4px;"></div>
         <div id="event-log" class="muted"></div>
       </aside>
     </div>
@@ -437,12 +461,12 @@
       const hotels = owned.filter(pr => pr.hotel).length;
       return `
         <div class="p-card ${activePlayer?.id === p.id ? "active" : ""}">
-          <div style="display:flex;align-items:center;gap:6px;font-weight:800;">
+          <div style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:0.9rem;">
             <span class="token" style="background:${p.color}">${(p.name || "?")[0].toUpperCase()}</span>
             <span>${p.name}</span>
           </div>
-          <div class="muted" style="margin-top:4px;">
-            <strong style="color:#fde68a;">€${p.money ?? 1500}</strong> · ${owned.length} cas. · 🏠${houses} 🏨${hotels}
+          <div class="muted" style="margin-top:3px;">
+            <strong style="color:#fde68a;">€${p.money ?? 1500}</strong> · ${owned.length}c · 🏠${houses} 🏨${hotels}
           </div>
         </div>
       `;
@@ -486,7 +510,8 @@
         <div class="cell ${t.type === "corner" ? "corner" : ""} ${i === focusIdx ? "focus-tile" : ""}" style="grid-row:${r};grid-column:${c};${owner ? `box-shadow:inset 0 0 0 3px ${owner.color};` : ""}">
           ${t.type !== "corner" ? `<div class="bar" style="background:${t.color}"></div>` : ""}
           <div class="cell-body">
-            ${t.type === "corner" ? t.name : (t.price ? `<div class="cell-price">€${t.price}</div>` : "")}
+            <div class="cell-name">${t.name}</div>
+            ${t.price ? `<div class="cell-price">€${t.price}</div>` : ""}
           </div>
           ${bTag ? `<div class="building-tag">${bTag}</div>` : ""}
           <div class="tokens">${here.map(p => `<span class="token" style="background:${p.color}">${(p.name || "?")[0].toUpperCase()}</span>`).join("")}</div>
@@ -535,22 +560,22 @@
 
 <style>
   html.tv { height:100%; min-height:0; padding:0; overflow:hidden; }
-  html.tv body { height:100vh; height:100dvh; min-height:0; padding:2px; gap:2px; overflow:hidden; }
-  html.tv .tv-code-bar { width:100%; flex:none; padding:2px 10px; gap:8px; border-radius:8px; }
+  html.tv body { height:100vh; height:100dvh; min-height:0; padding:1px; gap:1px; overflow:hidden; }
+  html.tv .tv-code-bar { width:100%; flex:none; padding:2px 8px; gap:6px; border-radius:7px; }
   html.tv .tv-code-label { display:none; }
-  html.tv .code-pill { font-size:clamp(1.1rem,3.6vh,2rem); padding:0 12px; }
+  html.tv .code-pill { font-size:clamp(1rem,3.4vh,1.9rem); padding:0 10px; }
   #fs-btn { display:none; }
-  html.tv #fs-btn { display:block; margin-left:auto; padding:4px 12px; font:700 0.92rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:8px; cursor:pointer; }
+  html.tv #fs-btn { display:block; margin-left:auto; padding:3px 10px; font:700 0.88rem inherit; color:#e6f6ff; background:#0c3573; border:2px solid #4fc3ff; border-radius:7px; cursor:pointer; }
   #fs-btn:focus-visible { outline:3px solid #fde68a; }
 
   html.tv #board-view { width:100%; flex:1; min-height:0; }
-  html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(135px,13vw,220px); grid-template-rows:minmax(0,1fr); gap:3px; align-items:stretch; }
-  html.tv .board { width:100%; height:100%; min-height:0; gap:1px; padding:2px; border-radius:8px; }
-  html.tv .sidebar { min-height:0; overflow-y:auto; padding:6px; gap:5px; }
-  html.tv .p-card { padding:5px 7px; }
+  html.tv .tv-grid { height:100%; grid-template-columns:minmax(0,1fr) clamp(112px,10vw,175px); grid-template-rows:minmax(0,1fr); gap:2px; align-items:stretch; }
+  html.tv .board { width:100%; height:100%; min-height:0; gap:1px; padding:1px; border-radius:7px; }
+  html.tv .sidebar { min-height:0; overflow-y:auto; padding:4px; gap:4px; }
+  html.tv .p-card { padding:4px 6px; }
 
   @media (orientation:portrait) {
-    html.tv .tv-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,4fr) minmax(0,1fr); }
+    html.tv .tv-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,5fr) minmax(0,1fr); }
   }
 </style>
 <script>
