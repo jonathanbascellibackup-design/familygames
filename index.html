@@ -254,6 +254,24 @@
   }
   .p-card.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
   .muted { color: #9ad8ff; font-size: 0.85rem; }
+
+  .tv-card-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    display: none; place-items: center;
+    background: rgba(3, 7, 18, 0.92); backdrop-filter: blur(8px); padding: 28px;
+  }
+  .tv-card-overlay.open { display: grid; }
+  .tv-card-box {
+    width: min(92vw, 780px); border-radius: 28px; padding: 38px 34px;
+    text-align: center; border: 5px solid #fde68a;
+    background: linear-gradient(155deg, #0c2b5e, #061329);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+  }
+  .tv-card-box.chance { border-color: #fb923c; }
+  .tv-card-box.community { border-color: #38bdf8; }
+  .tv-card-deck { font-size: clamp(1.1rem, 2.2vw, 1.6rem); font-weight: 900; letter-spacing: 0.22em; color: #fde68a; }
+  .tv-card-text { font-size: clamp(2rem, 4.6vw, 3.5rem); font-weight: 950; line-height: 1.12; margin: 18px 0; color: #fff; }
+  .tv-card-who { font-size: clamp(1.1rem, 2.2vw, 1.6rem); color: #9ad8ff; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -299,11 +317,19 @@
     </div>
   </div>
 
+  <div id="tv-card-overlay" class="tv-card-overlay">
+    <div id="tv-card-box" class="tv-card-box">
+      <div id="tv-card-deck" class="tv-card-deck">IMPREVISTI</div>
+      <div id="tv-card-text" class="tv-card-text"></div>
+      <div id="tv-card-who" class="tv-card-who"></div>
+    </div>
+  </div>
+
 <script>
   document.getElementById("sottotitolo-due").textContent = "Variante di UNO con effetti a catena, scambi mano e mazzi modificati";
   document.getElementById("sottotitolo-ncc").textContent = "7 categorie, sfide contro il tempo, voti a maggioranza e rapido calcolo del punteggio in tempo reale";
   document.getElementById("sottotitolo-drow").textContent = "Sfide di disegno natalizie in famiglia con giudice AI (bascellIA), modalità Indovinate in diretta e Giocatori Giudici";
-  document.getElementById("sottotitolo-monopoly").textContent = "Tabellone TV a schermo pieno con dadi 3D, lente casella gigante, aste a spareggio e vendita al 90%";
+  document.getElementById("sottotitolo-monopoly").textContent = "Tabellone TV a schermo pieno con dadi 3D, lente casella gigante, carte full-screen, aste a spareggio e vendita al 90%";
 
   document.getElementById("immagine-due").src = "https://drive.google.com/thumbnail?id=1nzfZrI1YzlDtCuV10UH5Hh4Em0gQyQE4&sz=w1000";
   document.getElementById("immagine-ncc").src = "https://drive.google.com/thumbnail?id=1reY7S_7XQ8l4sp6GHMU_jLvDKVpYl9Q-&sz=w1000";
@@ -335,12 +361,12 @@
   const TILES = [
     { name:"VIA", type:"corner", color:"#cbd5e1" },
     { name:"Vicolo Corto", price:60, color:"#78350f" },
-    { name:"Imprevisti", type:"event", color:"#94a3b8" },
+    { name:"Imprevisti", type:"chance", color:"#94a3b8" },
     { name:"Vicolo Stretto", price:60, color:"#78350f" },
     { name:"Tassa", type:"tax", color:"#64748b" },
     { name:"Stazione Sud", price:200, color:"#1e293b" },
     { name:"Bastioni", price:100, color:"#38bdf8" },
-    { name:"Probabilità", type:"event", color:"#94a3b8" },
+    { name:"Probabilità", type:"community", color:"#94a3b8" },
     { name:"Corso Mag.", price:120, color:"#38bdf8" },
     { name:"Prigione", type:"corner", color:"#cbd5e1" },
     { name:"San Carlo", price:140, color:"#db2777" },
@@ -348,7 +374,7 @@
     { name:"Gonzaga", price:160, color:"#db2777" },
     { name:"Stazione Ov.", price:200, color:"#1e293b" },
     { name:"Dante", price:180, color:"#f97316" },
-    { name:"Imprevisti", type:"event", color:"#94a3b8" },
+    { name:"Imprevisti", type:"chance", color:"#94a3b8" },
     { name:"Raffaello", price:200, color:"#f97316" },
     { name:"Parcheggio", type:"corner", color:"#cbd5e1" },
     { name:"Marco Polo", price:220, color:"#dc2626" },
@@ -426,13 +452,16 @@
       "meta/sessionId": sessionId,
       board: {
         sessionId, properties: {}, turnIndex: 0, rolledThisTurn: false,
-        rolling: false, dice: [1, 1], auction: null, tradeOffer: null,
+        rolling: false, dice: [1, 1], auction: null, tradeOffer: null, activeCard: null,
         banner: "Nuova partita! Pronti al lancio.", lastEvent: ""
       }
     };
     Object.keys(playersObj || {}).forEach((pid) => {
       updates[`players/${pid}/money`] = 1500;
       updates[`players/${pid}/pos`] = 0;
+      updates[`players/${pid}/jailCards`] = 0;
+      updates[`players/${pid}/skipTurns`] = 0;
+      updates[`players/${pid}/inJail`] = false;
       updates[`players/${pid}/sessionId`] = sessionId;
     });
     await update(roomRef, updates).catch(() => {});
@@ -455,11 +484,17 @@
       const owned = Object.values(props).filter(pr => pr.owner === p.id);
       const houses = owned.reduce((s, pr) => s + (pr.houses || 0), 0);
       const hotels = owned.filter(pr => pr.hotel).length;
+      const badges = [
+        p.jailCards ? `🎟️${p.jailCards}` : "",
+        p.skipTurns ? `⏭️${p.skipTurns}` : "",
+        p.inJail ? "⛓️" : ""
+      ].filter(Boolean).join(" ");
       return `
         <div class="p-card ${activePlayer?.id === p.id ? "active" : ""}">
           <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:0.92rem;">
             <span class="token" style="background:${p.color}">${(p.name || "?")[0].toUpperCase()}</span>
             <span>${p.name}</span>
+            ${badges ? `<span style="margin-left:auto;font-size:0.8rem;">${badges}</span>` : ""}
           </div>
           <div class="muted" style="margin-top:3px;">
             <strong style="color:#fde68a;">€${p.money ?? 1500}</strong> · ${owned.length}c · 🏠${houses} 🏨${hotels}
@@ -472,6 +507,7 @@
     const rolling = !!boardState.rolling;
     const auction = boardState.auction || null;
     const trade = boardState.tradeOffer || null;
+    const activeCard = boardState.activeCard || null;
     const sizePx = Math.max(64, Math.min(102, Math.round(window.innerHeight * 0.09)));
 
     const ownerText = focusOwner ? `Proprietario: ${focusOwner.name}` : (focusTile.price ? "Libera" : "Speciale");
@@ -516,6 +552,17 @@
     });
     document.getElementById("board").innerHTML = html;
     document.getElementById("event-log").textContent = boardState.lastEvent || "";
+
+    const cardOverlay = document.getElementById("tv-card-overlay");
+    if (activeCard) {
+      document.getElementById("tv-card-box").className = `tv-card-box ${activeCard.deck || ""}`;
+      document.getElementById("tv-card-deck").textContent = activeCard.deck === "chance" ? "IMPREVISTI" : "PROBABILITÀ";
+      document.getElementById("tv-card-text").textContent = activeCard.text || "";
+      document.getElementById("tv-card-who").textContent = `In attesa di ${activeCard.ownerName || "giocatore"} sul telefono...`;
+      cardOverlay.classList.add("open");
+    } else {
+      cardOverlay.classList.remove("open");
+    }
   }
 
   onValue(roomRef, (snap) => {
