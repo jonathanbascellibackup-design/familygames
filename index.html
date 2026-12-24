@@ -485,6 +485,17 @@
   const boardView = document.getElementById("board-view");
   let returnTimer = null;
 
+  function showQrLobby() {
+    wasPlaying = false;
+    document.getElementById("tv-card-overlay").classList.remove("open");
+    boardView.classList.remove("active");
+    qrView.classList.remove("hidden");
+    document.documentElement.classList.remove("tv");
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
   async function resetMatchForNewSession(playersObj) {
     if (resetInFlight) return;
     resetInFlight = true;
@@ -610,36 +621,38 @@
   }
 
   onValue(roomRef, (snap) => {
-    if (!snap.exists()) return;
+    if (!snap.exists()) {
+      if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
+      document.getElementById("tv-status").textContent = "In attesa di giocatori...";
+      showQrLobby();
+      return;
+    }
     const data = snap.val();
     const playersObj = data.players || {};
     const players = Object.entries(playersObj).map(([id, p], idx) => ({
       id, color: COLORS[idx % COLORS.length], money: 1500, pos: 0, ...p
     }));
     const status = data.meta?.status || "waiting";
-    const shouldShowBoard = (players.length > 0 && status !== "ended") || status === "playing";
 
-    if (shouldShowBoard) {
+    if (players.length > 0) {
       if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
-      if (!wasPlaying && players.length > 0) {
+      if (!wasPlaying || status !== "playing") {
         wasPlaying = true;
         resetMatchForNewSession(playersObj);
         return;
       }
-      wasPlaying = true;
       qrView.classList.add("hidden");
       boardView.classList.add("active");
+      document.documentElement.classList.add("tv");
       renderBoard(data, players);
     } else {
       document.getElementById("tv-status").textContent = "In attesa di giocatori...";
+      showQrLobby();
       if (!returnTimer) {
         returnTimer = setTimeout(async () => {
-          wasPlaying = false;
-          qrView.classList.remove("hidden");
-          boardView.classList.remove("active");
           await update(roomRef, { "meta/status": "waiting", "meta/activeGame": null, board: null }).catch(() => {});
           returnTimer = null;
-        }, 3000);
+        }, 1200);
       }
     }
   });
