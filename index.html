@@ -503,6 +503,7 @@
       updates[`players/${pid}/money`] = 1500;
       updates[`players/${pid}/pos`] = 0;
       updates[`players/${pid}/jailCards`] = 0;
+      updates[`players/${pid}/jailTurns`] = 0;
       updates[`players/${pid}/skipTurns`] = 0;
       updates[`players/${pid}/inJail`] = false;
       updates[`players/${pid}/sessionId`] = sessionId;
@@ -530,7 +531,7 @@
       const badges = [
         p.jailCards ? `🎟️${p.jailCards}` : "",
         p.skipTurns ? `⏭️${p.skipTurns}` : "",
-        p.inJail ? "⛓️" : ""
+        p.inJail ? `⛓️${p.jailTurns || 0}/3` : ""
       ].filter(Boolean).join(" ");
       return `
         <div class="p-card ${activePlayer?.id === p.id ? "active" : ""}">
