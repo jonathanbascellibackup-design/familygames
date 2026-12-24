@@ -111,6 +111,23 @@
     <div class="card">
       <div id="turn-banner" style="font-weight:800;margin-bottom:6px;text-align:center;">In attesa...</div>
       <div id="phone-dice-stage" class="phone-dice-stage"></div>
+
+      <div id="jail-card" class="card" style="display:none;border-color:#f97316;background:#2a1414;margin-bottom:10px;">
+        <h3 style="color:#fdba74;">⛓️ Sei in prigione</h3>
+        <p id="jail-sub" style="margin:6px 0 10px;font-size:.9rem;color:#fed7aa;">
+          Scegli una sola opzione per questo turno.
+        </p>
+        <div class="row">
+          <button id="btn-jail-roll" class="btn-amber" onclick="tryJailRoll()">Prova a lanciare i dadi per uscire</button>
+        </div>
+        <div class="row">
+          <button id="btn-jail-pay" class="btn-rose" onclick="payJailFine()">Paga €200 per uscire</button>
+        </div>
+        <div id="jail-card-row" class="row" style="display:none;">
+          <button id="btn-jail-use-card" class="btn-blue" onclick="useJailFreeCard()">Usa "Esci gratis di prigione"</button>
+        </div>
+      </div>
+
       <button id="btn-roll" class="btn-primary" onclick="rollDice()">LANCIA</button>
       <div id="buy-auction-row" class="row" style="display:none;">
         <button class="btn-blue" onclick="buyTile()">Acquista</button>
@@ -306,7 +323,7 @@
     roomCode = code;
     const activeSession = snap.val()?.meta?.sessionId || snap.val()?.board?.sessionId || null;
     const pRef = ref(db, `tv_rooms/${code}/players/${playerId}`);
-    await set(pRef, { name, money: 1500, pos: 0, jailCards: 0, skipTurns: 0, inJail: false, sessionId: activeSession, joinedAt: Date.now() });
+    await set(pRef, { name, money: 1500, pos: 0, jailCards: 0, jailTurns: 0, skipTurns: 0, inJail: false, sessionId: activeSession, joinedAt: Date.now() });
     onDisconnect(pRef).remove();
     document.getElementById("join-card").style.display = "none";
     document.getElementById("play-card").style.display = "block";
@@ -317,7 +334,7 @@
       const me = roomData?.players?.[playerId];
       if (currentSession && me && me.sessionId && me.sessionId !== currentSession) {
         await update(ref(db, `tv_rooms/${code}/players/${playerId}`), {
-          money: 1500, pos: 0, jailCards: 0, skipTurns: 0, inJail: false, sessionId: currentSession
+          money: 1500, pos: 0, jailCards: 0, jailTurns: 0, skipTurns: 0, inJail: false, sessionId: currentSession
         });
         return;
       }
@@ -383,7 +400,8 @@
     const me = roomData?.players?.[playerId];
     if (!me) return;
     document.getElementById("hud-money").textContent = `€${me.money ?? 1500}`;
-    document.getElementById("hud-info").textContent = `${roomCode} · ${me.name}${me.jailCards ? ` · 🎟️${me.jailCards}` : ""}`;
+    document.getElementById("hud-info").textContent =
+      `${roomCode} · ${me.name}${me.inJail ? " · ⛓️" : ""}${me.jailCards ? ` · 🎟️${me.jailCards}` : ""}`;
 
     const board = roomData?.board || {};
     const dice = board.dice || [1, 1];
@@ -415,12 +433,35 @@
     }
 
     const myTurn = isMyTurn();
-    document.getElementById("turn-banner").textContent = myTurn ? "È IL TUO TURNO!" : "In attesa del turno...";
-    document.getElementById("btn-roll").disabled = !myTurn || !!board.rolledThisTurn || rolling || !!activeCard;
+    const inJail = !!me.inJail;
+    const acted = !!board.rolledThisTurn || rolling || !!activeCard;
+
+    document.getElementById("turn-banner").textContent = myTurn
+      ? (inJail ? "SEI IN PRIGIONE — Scegli un'azione" : "È IL TUO TURNO!")
+      : "In attesa del turno...";
+
+    const jailCard = document.getElementById("jail-card");
+    const btnRoll = document.getElementById("btn-roll");
+    if (inJail) {
+      jailCard.style.display = "block";
+      btnRoll.style.display = "none";
+      const canActInJail = myTurn && !acted;
+      document.getElementById("btn-jail-roll").disabled = !canActInJail;
+      document.getElementById("btn-jail-pay").disabled = !canActInJail || (me.money ?? 1500) < 200;
+      const cardRow = document.getElementById("jail-card-row");
+      cardRow.style.display = (me.jailCards || 0) > 0 ? "flex" : "none";
+      document.getElementById("btn-jail-use-card").disabled = !canActInJail;
+      document.getElementById("jail-sub").textContent =
+        `Tentativi usati: ${me.jailTurns || 0}/3 · Puoi fare UNA sola scelta, poi premi Termina turno.`;
+    } else {
+      jailCard.style.display = "none";
+      btnRoll.style.display = "block";
+      btnRoll.disabled = !myTurn || acted;
+    }
 
     const tile = TILES[me.pos || 0];
     const prop = board.properties?.[me.pos || 0];
-    const canBuy = myTurn && board.rolledThisTurn && tile?.price && !prop?.owner && !board.auction && !activeCard;
+    const canBuy = myTurn && !inJail && board.rolledThisTurn && tile?.price && !prop?.owner && !board.auction && !activeCard;
     document.getElementById("buy-auction-row").style.display = canBuy ? "flex" : "none";
 
     const auc = board.auction;
@@ -450,26 +491,7 @@
     return Object.entries(roomData?.board?.properties || {}).filter(([,v]) => v.owner === playerId).map(([k]) => Number(k));
   }
 
-  window.rollDice = async () => {
-    clearAfkTimers();
-    if (!isMyTurn()) return;
-    const me = roomData.players[playerId];
-    if ((me.skipTurns || 0) > 0) {
-      await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { skipTurns: me.skipTurns - 1 });
-      await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        rolledThisTurn: true, banner: `${me.name} salta il turno (a spasso col cane)!`, lastEvent: `${me.name} ha saltato il turno.`
-      });
-      return;
-    }
-
-    await update(ref(db, `tv_rooms/${roomCode}/board`), { rolling: true, banner: `${me.name} sta lanciando...` });
-    await new Promise(r => setTimeout(r, 850));
-    const d1 = 1 + Math.floor(Math.random() * 6);
-    const d2 = 1 + Math.floor(Math.random() * 6);
-    const newPos = ((me.pos || 0) + d1 + d2) % TILES.length;
-    let money = me.money ?? 1500;
-    if ((me.pos || 0) + d1 + d2 >= TILES.length) money += 200;
-
+  async function applyLandingEffects(me, newPos, money, d1, d2) {
     const tile = TILES[newPos];
     let lastEvent = `${me.name} ha fatto ${d1 + d2} (${tile.name})`;
     let activeCard = null;
@@ -496,6 +518,86 @@
     await update(ref(db, `tv_rooms/${roomCode}/board`), {
       dice: [d1, d2], rolling: false, rolledThisTurn: true, activeCard, banner: tile.name, lastEvent
     });
+  }
+
+  window.tryJailRoll = async () => {
+    clearAfkTimers();
+    const me = roomData?.players?.[playerId];
+    if (!isMyTurn() || !me?.inJail || roomData?.board?.rolledThisTurn) return;
+
+    await update(ref(db, `tv_rooms/${roomCode}/board`), { rolling: true, banner: `${me.name} tenta l'evasione...` });
+    await new Promise(r => setTimeout(r, 850));
+    const d1 = 1 + Math.floor(Math.random() * 6);
+    const d2 = 1 + Math.floor(Math.random() * 6);
+    const isDouble = d1 === d2;
+    const attempts = (me.jailTurns || 0) + 1;
+
+    if (isDouble) {
+      const newPos = (9 + d1 + d2) % TILES.length;
+      await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { inJail: false, jailTurns: 0 });
+      await applyLandingEffects(me, newPos, me.money ?? 1500, d1, d2);
+    } else {
+      await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { jailTurns: attempts });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), {
+        dice: [d1, d2], rolling: false, rolledThisTurn: true,
+        banner: `${me.name}: niente coppia (${d1}-${d2}), resta in prigione.`,
+        lastEvent: `Tentativo prigione ${attempts}/3 fallito per ${me.name}.`
+      });
+    }
+  };
+
+  window.payJailFine = async () => {
+    clearAfkTimers();
+    const me = roomData?.players?.[playerId];
+    if (!isMyTurn() || !me?.inJail || roomData?.board?.rolledThisTurn) return;
+    const money = me.money ?? 1500;
+    if (money < 200) return alert("Non hai €200 per uscire di prigione.");
+    await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), {
+      money: money - 200, inJail: false, jailTurns: 0
+    });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), {
+      rolledThisTurn: false,
+      banner: `${me.name} ha pagato €200 ed è libero! Ora può lanciare.`,
+      lastEvent: `${me.name} è uscito di prigione pagando €200.`
+    });
+  };
+
+  window.useJailFreeCard = async () => {
+    clearAfkTimers();
+    const me = roomData?.players?.[playerId];
+    if (!isMyTurn() || !me?.inJail || (me.jailCards || 0) <= 0 || roomData?.board?.rolledThisTurn) return;
+    await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), {
+      jailCards: (me.jailCards || 0) - 1, inJail: false, jailTurns: 0
+    });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), {
+      rolledThisTurn: false,
+      banner: `${me.name} ha usato "Esci gratis di prigione"! Ora può lanciare.`,
+      lastEvent: `${me.name} ha usato una carta Esci gratis di prigione.`
+    });
+  };
+
+  window.rollDice = async () => {
+    clearAfkTimers();
+    if (!isMyTurn()) return;
+    const me = roomData.players[playerId];
+    if (me.inJail) return;
+    if ((me.skipTurns || 0) > 0) {
+      await update(ref(db, `tv_rooms/${roomCode}/players/${playerId}`), { skipTurns: me.skipTurns - 1 });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), {
+        rolledThisTurn: true, banner: `${me.name} salta il turno (a spasso col cane)!`, lastEvent: `${me.name} ha saltato il turno.`
+      });
+      return;
+    }
+
+    await update(ref(db, `tv_rooms/${roomCode}/board`), { rolling: true, banner: `${me.name} sta lanciando...` });
+    await new Promise(r => setTimeout(r, 850));
+    const d1 = 1 + Math.floor(Math.random() * 6);
+    const d2 = 1 + Math.floor(Math.random() * 6);
+    const newPos = ((me.pos || 0) + d1 + d2) % TILES.length;
+    let money = me.money ?? 1500;
+    if ((me.pos || 0) + d1 + d2 >= TILES.length) money += 200;
+
+    await applyLandingEffects(me, newPos, money, d1, d2);
   };
 
   window.resolveActiveCard = async () => {
@@ -508,6 +610,7 @@
     let myJailCards = me.jailCards ?? 0;
     let mySkip = me.skipTurns ?? 0;
     let myJail = !!me.inJail;
+    let myJailTurns = me.jailTurns ?? 0;
     const playerUpdates = {};
     let log = card.text;
 
@@ -518,7 +621,7 @@
     } else if (card.kind === "go_via") {
       myPos = 0; myMoney += 200;
     } else if (card.kind === "jail") {
-      myPos = 9; myJail = true;
+      myPos = 9; myJail = true; myJailTurns = 0;
     } else if (card.kind === "jail_card") {
       myJailCards += 1;
     } else if (card.kind === "skip_turn") {
@@ -574,6 +677,7 @@
     playerUpdates[`${playerId}/jailCards`] = myJailCards;
     playerUpdates[`${playerId}/skipTurns`] = mySkip;
     playerUpdates[`${playerId}/inJail`] = myJail;
+    playerUpdates[`${playerId}/jailTurns`] = myJailTurns;
 
     await update(ref(db, `tv_rooms/${roomCode}/players`), playerUpdates);
     await update(ref(db, `tv_rooms/${roomCode}/board`), { activeCard: null, lastEvent: log });
