@@ -568,6 +568,23 @@
     const ownerText = focusOwner ? `Proprietario: ${focusOwner.name}` : (focusTile.price ? "Libera" : "Speciale");
     const priceText = focusTile.price ? `€${focusTile.price}` : "";
 
+    let auctionHtml = "";
+    if (auction) {
+      const connectedSet = new Set(players.map(p => p.id));
+      const eligible = (auction.eligible || []).filter(id => connectedSet.has(id));
+      const bids = auction.bids || {};
+      const doneCount = eligible.filter(id => bids[id] !== undefined).length;
+      if (eligible.length === 0) {
+        update(ref(db, `tv_rooms/${tvCode}/board`), { auction: null, lastEvent: "Asta chiusa: nessun partecipante connesso." }).catch(() => {});
+      }
+      auctionHtml = `
+        <div class="callout">
+          <strong>ASTA: ${TILES[auction.tileIndex]?.name}</strong>
+          <div class="muted">Base €${auction.minBid} · Offerte: ${doneCount}/${eligible.length} · Pareggi: ${auction.ties || 0}/2</div>
+        </div>
+      `;
+    }
+
     let html = `
       <div class="center-panel">
         <div class="tile-lens">
@@ -582,7 +599,7 @@
           ${renderDiceCube("dice-2", dice[1], rolling, sizePx)}
         </div>
         <div class="banner-text">${boardState.banner || "Pronti al lancio!"}</div>
-        ${auction ? `<div class="callout"><strong>ASTA: ${TILES[auction.tileIndex]?.name}</strong><div class="muted">Base €${auction.minBid} · Pareggi: ${auction.ties || 0}/2</div></div>` : ""}
+        ${auctionHtml}
         ${trade ? `<div class="callout trade"><strong>TRATTATIVA</strong><div class="muted">${trade.sellerName} → ${trade.buyerName}: ${TILES[trade.tileIndex]?.name} (€${trade.price})</div></div>` : ""}
       </div>
     `;
