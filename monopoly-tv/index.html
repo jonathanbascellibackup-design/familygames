@@ -38,6 +38,7 @@
   .btn-blue { background: #38bdf8; color: #082f49; }
   .btn-amber { background: #f59e0b; color: #271500; }
   .btn-rose { background: #f43f5e; color: #fff; }
+  .btn-slate { background: #475569; color: #f8fafc; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .row > * { flex: 1; }
 
@@ -138,8 +139,15 @@
     <div id="auction-card" class="card" style="display:none;border-color:#fbbf24;">
       <h3 style="color:#fde68a;">Asta aperta</h3>
       <p id="auction-desc" style="margin:6px 0;font-size:.92rem;"></p>
+      <p id="auction-progress" style="margin:4px 0 8px;font-size:.84rem;color:#cbd5e1;"></p>
       <input id="in-bid" type="number" min="0" placeholder="La tua offerta (€)">
-      <button class="btn-amber" style="width:100%;margin-top:10px;" onclick="submitBid()">Invia offerta</button>
+      <div class="row">
+        <button id="btn-submit-bid" class="btn-amber" onclick="submitBid()">Invia offerta</button>
+        <button id="btn-pass-bid" class="btn-slate" onclick="passBid()">Passa (0€)</button>
+      </div>
+      <div id="auction-cancel-row" class="row" style="display:none;">
+        <button class="btn-rose" onclick="cancelAuction()">Chiudi / Annulla asta</button>
+      </div>
     </div>
 
     <div class="card">
@@ -216,7 +224,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
-  import { getDatabase, ref, set, get, update, remove, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-database.js";
+  import { getDatabase, ref, set, get, update, remove, onValue, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDBhW0PTKz2BepkK4a0EqHuye9k8Gei2Dc",
@@ -311,6 +319,7 @@
   const playerId = "p_" + Math.random().toString(36).slice(2, 9);
   let roomCode = "", roomData = null, pvIndex = 0;
   let afkTimer = null, graceInterval = null;
+  let bidBusy = false;
 
   document.getElementById("phone-dice-stage").innerHTML = renderCube(1, false) + renderCube(1, false);
 
@@ -360,7 +369,9 @@
 
   function syncAfkTimer() {
     const auc = roomData?.board?.auction;
-    const inAuction = auc && (!auc.eligible || auc.eligible.includes(playerId)) && auc.bids?.[playerId] === undefined;
+    const connectedIds = new Set(Object.keys(roomData?.players || {}));
+    const eligible = (auc?.eligible || []).filter(id => connectedIds.has(id));
+    const inAuction = auc && eligible.includes(playerId) && auc.bids?.[playerId] === undefined;
     const needsAttention = isMyTurn() || inAuction;
     if (!needsAttention) { clearAfkTimers(); return; }
     if (afkTimer || graceInterval) return;
@@ -390,7 +401,8 @@
     if (wasTurn && arr.length > 0) {
       const nextIdx = (roomData?.board?.turnIndex || 0) % arr.length;
       await update(ref(db, `tv_rooms/${roomCode}/board`), {
-        turnIndex: nextIdx, rolledThisTurn: false, activeCard: null, banner: `Giocatore rimosso per AFK · Turno di ${arr[nextIdx].name}`
+        turnIndex: nextIdx, rolledThisTurn: false, activeCard: null, auction: null,
+        banner: `Giocatore rimosso per AFK · Turno di ${arr[nextIdx].name}`
       });
     }
     location.reload();
@@ -466,9 +478,23 @@
 
     const auc = board.auction;
     const aucCard = document.getElementById("auction-card");
-    if (auc && (!auc.eligible || auc.eligible.includes(playerId))) {
+    if (auc) {
+      const connectedIds = new Set(Object.keys(roomData?.players || {}));
+      const eligible = (auc.eligible || []).filter(id => connectedIds.has(id));
+      const bids = auc.bids || {};
+      const alreadyBid = bids[playerId] !== undefined;
+      const canBid = eligible.includes(playerId) && !alreadyBid && !auc.resolved;
+
       aucCard.style.display = "block";
       document.getElementById("auction-desc").textContent = `${TILES[auc.tileIndex]?.name} · Base €${auc.minBid}`;
+      document.getElementById("auction-progress").textContent =
+        `Offerte: ${eligible.filter(id => bids[id] !== undefined).length}/${eligible.length}` +
+        (alreadyBid ? ` · Tua offerta: €${bids[playerId]}` : "");
+      document.getElementById("btn-submit-bid").disabled = !canBid || bidBusy;
+      document.getElementById("btn-pass-bid").disabled = !canBid || bidBusy;
+
+      const canCancel = myTurn || auc.initiatorId === playerId || auc.sellerId === playerId || eligible.length === 0;
+      document.getElementById("auction-cancel-row").style.display = canCancel ? "flex" : "none";
     } else {
       aucCard.style.display = "none";
     }
@@ -697,55 +723,121 @@
     const tile = TILES[me.pos || 0];
     const players = getPlayersArr().map(p => p.id);
     await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      auction: { tileIndex: me.pos, minBid: Math.max(10, Math.floor(tile.price / 2)), ties: 0, eligible: players, bids: {}, sellerId: null }
+      auction: {
+        id: "auc_" + Date.now(),
+        tileIndex: me.pos,
+        minBid: Math.max(10, Math.floor(tile.price / 2)),
+        ties: 0,
+        eligible: players,
+        bids: {},
+        sellerId: null,
+        initiatorId: playerId,
+        resolved: false
+      }
     });
   };
+
+  async function recordBidValue(val) {
+    if (bidBusy || !roomCode) return;
+    bidBusy = true;
+    renderPhone();
+    try {
+      const aucRef = ref(db, `tv_rooms/${roomCode}/board/auction`);
+      const connectedIds = new Set(Object.keys(roomData?.players || {}));
+      const txResult = await runTransaction(aucRef, (cur) => {
+        if (!cur || cur.resolved) return cur;
+        const eligible = (cur.eligible || []).filter(id => connectedIds.has(id));
+        if (!eligible.includes(playerId)) return cur;
+        const bids = { ...(cur.bids || {}) };
+        if (bids[playerId] !== undefined) return cur;
+        bids[playerId] = val;
+        const allDone = eligible.length > 0 && eligible.every(id => bids[id] !== undefined);
+        return { ...cur, eligible, bids, resolved: allDone };
+      });
+      const updatedAuc = txResult.snapshot?.val();
+      if (updatedAuc?.resolved) {
+        await resolveAuction(updatedAuc);
+      }
+    } finally {
+      bidBusy = false;
+      renderPhone();
+    }
+  }
 
   window.submitBid = async () => {
     const auc = roomData?.board?.auction;
     if (!auc) return;
     const meMoney = roomData.players[playerId]?.money ?? 1500;
-    const val = Math.max(0, Number(document.getElementById("in-bid").value || 0));
+    const val = Math.max(0, Math.floor(Number(document.getElementById("in-bid").value || 0)));
     if (val > meMoney) return alert(`Non puoi offrire più del tuo saldo (€${meMoney})`);
-    await set(ref(db, `tv_rooms/${roomCode}/board/auction/bids/${playerId}`), val);
-    const snap = await get(ref(db, `tv_rooms/${roomCode}/board/auction`));
-    const cur = snap.val();
-    const eligible = cur.eligible || [];
-    const bids = cur.bids || {};
-    if (eligible.every(id => bids[id] !== undefined)) resolveAuction(cur);
+    if (val > 0 && val < (auc.minBid || 0)) return alert(`Offerta minima €${auc.minBid} (oppure premi Passa)`);
+    await recordBidValue(val);
+  };
+
+  window.passBid = async () => {
+    if (!roomData?.board?.auction) return;
+    await recordBidValue(0);
+  };
+
+  window.cancelAuction = async () => {
+    if (!roomCode) return;
+    await update(ref(db, `tv_rooms/${roomCode}/board`), {
+      auction: null,
+      lastEvent: `Asta chiusa da ${roomData?.players?.[playerId]?.name || "giocatore"}.`
+    });
   };
 
   async function resolveAuction(auc) {
-    const eligible = auc.eligible || [];
-    const valid = eligible.filter(id => (auc.bids?.[id] ?? 0) >= auc.minBid);
+    const players = roomData?.players || {};
+    const eligible = (auc.eligible || []).filter(id => !!players[id]);
+    const valid = eligible.filter(id => (auc.bids?.[id] ?? 0) >= (auc.minBid || 0));
+
     if (valid.length === 0) {
-      await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `Asta deserta: ${TILES[auc.tileIndex].name} resta al gioco.` });
+      await update(ref(db, `tv_rooms/${roomCode}/board`), {
+        auction: null,
+        lastEvent: `Asta deserta: ${TILES[auc.tileIndex]?.name || "Casella"} resta al gioco.`
+      });
       return;
     }
+
     const maxBid = Math.max(...valid.map(id => auc.bids[id]));
     const winners = valid.filter(id => auc.bids[id] === maxBid);
     let winnerId = winners[0];
+
     if (winners.length > 1) {
       const ties = (auc.ties || 0) + 1;
       if (ties < 2) {
-        await update(ref(db, `tv_rooms/${roomCode}/board/auction`), { ties, eligible: winners, bids: {}, minBid: maxBid });
+        await update(ref(db, `tv_rooms/${roomCode}/board/auction`), {
+          ties, eligible: winners, bids: {}, minBid: maxBid, resolved: false
+        });
         return;
       }
-      const sorted = [...winners].sort((a, b) => (roomData.players[a]?.money ?? 0) - (roomData.players[b]?.money ?? 0));
-      if ((roomData.players[sorted[0]]?.money ?? 0) === (roomData.players[sorted[1]]?.money ?? 0)) {
-        await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `Pareggio anche sul budget: ${TILES[auc.tileIndex].name} resta al gioco.` });
+      const sorted = [...winners].sort((a, b) => (players[b]?.money ?? 0) - (players[a]?.money ?? 0));
+      if ((players[sorted[0]]?.money ?? 0) === (players[sorted[1]]?.money ?? 0)) {
+        await update(ref(db, `tv_rooms/${roomCode}/board`), {
+          auction: null,
+          lastEvent: `Pareggio anche sul budget: ${TILES[auc.tileIndex]?.name || "Casella"} resta al gioco.`
+        });
         return;
       }
       winnerId = sorted[0];
     }
-    const wPlayer = roomData.players[winnerId];
-    await update(ref(db, `tv_rooms/${roomCode}/players/${winnerId}`), { money: (wPlayer.money ?? 1500) - maxBid });
-    if (auc.sellerId) {
-      const seller = roomData.players[auc.sellerId];
-      await update(ref(db, `tv_rooms/${roomCode}/players/${auc.sellerId}`), { money: (seller.money ?? 1500) + maxBid });
+
+    const wPlayer = players[winnerId];
+    const finalBid = Math.min(maxBid, Math.max(0, wPlayer?.money ?? 1500));
+    const playerUpdates = { [`${winnerId}/money`]: (wPlayer?.money ?? 1500) - finalBid };
+    if (auc.sellerId && players[auc.sellerId]) {
+      playerUpdates[`${auc.sellerId}/money`] = (players[auc.sellerId].money ?? 1500) + finalBid;
     }
-    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${auc.tileIndex}`), { owner: winnerId, houses: 0, hotel: false, boughtPrice: maxBid });
-    await update(ref(db, `tv_rooms/${roomCode}/board`), { auction: null, lastEvent: `${wPlayer.name} vince l'asta di ${TILES[auc.tileIndex].name} per €${maxBid}` });
+
+    await update(ref(db, `tv_rooms/${roomCode}/players`), playerUpdates);
+    await update(ref(db, `tv_rooms/${roomCode}/board/properties/${auc.tileIndex}`), {
+      owner: winnerId, houses: 0, hotel: false, boughtPrice: finalBid
+    });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), {
+      auction: null,
+      lastEvent: `${wPlayer?.name || "Giocatore"} vince l'asta di ${TILES[auc.tileIndex]?.name || "Casella"} per €${finalBid}`
+    });
   }
 
   window.openPropViewer = (idx) => { pvIndex = idx; renderPropViewer(); document.getElementById("prop-viewer").classList.add("open"); };
@@ -834,7 +926,17 @@
     const minBid = Math.max(1, Number(document.getElementById("in-trade-price").value || 50));
     const players = getPlayersArr().map(p => p.id).filter(id => id !== playerId);
     await update(ref(db, `tv_rooms/${roomCode}/board`), {
-      auction: { tileIndex: tileId, minBid, ties: 0, eligible: players, bids: {}, sellerId: playerId }
+      auction: {
+        id: "auc_" + Date.now(),
+        tileIndex: tileId,
+        minBid,
+        ties: 0,
+        eligible: players,
+        bids: {},
+        sellerId: playerId,
+        initiatorId: playerId,
+        resolved: false
+      }
     });
     closePropViewer();
   };
@@ -844,7 +946,10 @@
     if (!isMyTurn() || roomData?.board?.activeCard) return;
     const arr = getPlayersArr();
     const nextIdx = ((roomData?.board?.turnIndex || 0) + 1) % Math.max(1, arr.length);
-    await update(ref(db, `tv_rooms/${roomCode}/board`), { turnIndex: nextIdx, rolledThisTurn: false, banner: `Turno di ${arr[nextIdx]?.name || ""}` });
+    await update(ref(db, `tv_rooms/${roomCode}/board`), {
+      turnIndex: nextIdx, rolledThisTurn: false, auction: null,
+      banner: `Turno di ${arr[nextIdx]?.name || ""}`
+    });
   };
 </script>
 </body>
